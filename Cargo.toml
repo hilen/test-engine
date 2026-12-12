@@ -14,6 +14,7 @@ members = [
   "hilen",
   "hilen-inspect",
   "hilen-pixdiff",
+  "hilen-log",
   "hilen-server",
   "hilen-session",
   "hilen-updater",
@@ -372,6 +373,7 @@ level-proc = { version = "0.1", path = "deps/level-proc" }
 project-proc = { version = "0.1", path = "deps/project-proc" }
 hilen = { version = "0.1", path = "hilen" }
 hilen-server = { version = "0.1", path = "hilen-server" }
+hilen-log = { version = "0.1", path = "hilen-log" }
 hilen-session = { version = "0.1", path = "hilen-session" }
 hilen-updater = { version = "0.1", path = "hilen-updater" }
 # The data of `DiffPanel`. A repo of its own, so its rev moves only when the

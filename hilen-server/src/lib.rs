@@ -7,14 +7,14 @@ pub mod db;
 pub mod error;
 pub mod google_access;
 pub mod helpers;
-pub mod log_file;
+pub use hilen_log::log_file;
 pub mod prometheus;
 pub mod push;
 pub mod security;
 #[cfg(feature = "dev-login")]
 pub mod seed;
 pub mod tls;
-pub mod tracing_init;
+pub use hilen_log::tracing_init;
 pub mod web;
 
 pub use app_links::{AppLinks, app_links_mount};

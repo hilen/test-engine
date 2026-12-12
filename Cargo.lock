@@ -3534,6 +3534,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hilen-log"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "dirs",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "hilen-pixdiff"
 version = "0.1.0"
 dependencies = [
@@ -3559,10 +3570,10 @@ dependencies = [
  "anyhow",
  "axum",
  "base64 0.23.1",
- "chrono",
  "dirs",
  "getrandom 0.4.3",
  "hex",
+ "hilen-log",
  "hilen-session",
  "http-body-util",
  "metrics",
@@ -3586,7 +3597,6 @@ dependencies = [
  "tower",
  "tower-http 0.7.1",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]

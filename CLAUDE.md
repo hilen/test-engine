@@ -46,6 +46,9 @@ download, the swap and the relaunch. `hilen` builds `system::Updater` on it and
 re-exports it as `hilen::updater`, and a binary with no window uses it directly,
 see [docs/updater.md](docs/updater.md).
 
+`hilen-log` is the log file of a process with no window, `tracing_init::init(name)`,
+used by `hilen-server` and by a background service.
+
 The UI tests are their own crate, `ui-test-suite`, so `demo` can link it and carry
 every test onto a device. It must never depend on `demo`, that is a cycle, since the
 `ui-test` runner links both. Level tests, a `#[level]` with `impl LevelTest`, register
@@ -380,8 +383,9 @@ lines without color codes to `<name>-<date>_<time>.log` in the same folders, wit
 in place of the exe name, newest 10 kept, a panic included. The first line names the file.
 `hilen_server::log_file_path()` returns it. `HILEN_LOG_DIR` sets another folder and
 `HILEN_LOG_FILE=off` writes no file, for a backend in Docker that keeps its lines in
-`docker logs`. The code is `hilen-server/src/log_file.rs`, a copy of the folder and trim
-rules of `hilen/src/log_file.rs`, since the server crate never links `hilen`.
+`docker logs`. The code is the crate `hilen-log`, a copy of the folder and trim rules of
+`hilen/src/log_file.rs`, since the server crate never links `hilen`. `hilen-server`
+re-exports it, and a service with no window and no server uses it directly.
 
 ## Data folder
 

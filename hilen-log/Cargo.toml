@@ -1,0 +1,18 @@
+[package]
+name        = "hilen-log"
+description = "The log file of a backend or a service: 1 file per start, 10 kept, panics included"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow             = { workspace = true }
+chrono             = { workspace = true }
+dirs               = { workspace = true }
+tracing            = { workspace = true }
+tracing-subscriber = { workspace = true }
