@@ -50,6 +50,8 @@ pub(super) struct Columns {
 /// What 1 row shows.
 pub(super) struct LineLook<'a> {
     pub number:      usize,
+    /// The number the gutter shows, the own one or one of the app.
+    pub shown:       Option<usize>,
     pub text:        &'a str,
     pub runs:        &'a [(Range<usize>, UIColor)],
     /// The selected bytes and whether the selection goes on past the end.
@@ -67,7 +69,10 @@ pub(super) struct LineLook<'a> {
     /// The texts inside the line that are no part of the file. Every
     /// byte of the other fields is one of `text`, with none of them.
     pub inlays:      &'a [Inlay],
-    pub highlighted: bool,
+    /// The color behind the whole line, of a range of lines of the app.
+    pub ground:      Option<UIColor>,
+    /// The color of the gutter when the ground fills it too.
+    pub gutter:      Option<UIColor>,
     /// The bytes of the matches of the find bar on the line, each with
     /// whether it is the current match.
     pub matches:     Vec<(Range<usize>, bool)>,
@@ -152,21 +157,21 @@ impl CodeLine {
         self.line = look.number - 1;
 
         let mark_colors = look.mark.as_ref().map(|mark| style.mark_colors(mark.kind));
-        let background = match mark_colors {
-            Some((_, line)) => line,
-            None if look.highlighted => style.highlight,
-            None => CLEAR.into(),
+        let background = match (mark_colors, look.ground) {
+            (Some((_, line)), _) => line,
+            (None, Some(ground)) => ground,
+            (None, None) => CLEAR.into(),
         };
         self.set_color(background);
 
-        self.gutter.set_color(style.gutter);
+        self.gutter.set_color(look.gutter.unwrap_or(style.gutter));
         self.gutter.set_frame((0.0, 0.0, columns.gutter_width, whole));
 
         code_label(self.number, style);
         self.number.set_cell_grid(false);
         self.number
             .set_text_color(mark_colors.map_or(style.line_number, |(text, _)| text))
-            .set_text(look.number.to_string());
+            .set_text(look.shown.map_or_else(String::new, |number| number.to_string()));
         // The digits end 1 char before the code, the label keeps a strip
         // beside its text.
         let number_inset = self.number.text_inset();

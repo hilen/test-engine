@@ -5,6 +5,7 @@ mod edit;
 mod find;
 mod find_bar;
 mod finding;
+mod grounds;
 mod gutter;
 mod inlay;
 mod input;

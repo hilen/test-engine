@@ -8,6 +8,7 @@ use crate::{
     deps::{
         netrun::Function,
         refs::{Own, Weak, weak_from_ref},
+        vents::Event,
     },
     gm::{LossyConvert, ToF32, flat::Point},
     ui::{
@@ -257,6 +258,12 @@ impl TableView {
 
     pub fn bottom_reached(&self) -> &UIEvent {
         &self.scroll.bottom_reached
+    }
+
+    /// The rows scrolled up or down, by the user or by a new size of the
+    /// table. A `set_content_offset` of the app fires nothing.
+    pub fn scrolled(&self) -> &Event<f32> {
+        &self.scroll.on_scroll
     }
 
     /// Scrolls all the way down so the last row is visible, the log tail

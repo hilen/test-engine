@@ -35,6 +35,21 @@ self.editor.place().back();
   moves with its line when lines are added or taken out above it.
 - `set_highlight(Some(range))` lights whole lines, like the lines of a part picked in
   a 3D view. `scroll_to_line(line)` brings a line to the top.
+- `set_line_grounds([(range, color)])` paints whole lines on colors of their own, like
+  the lines a comparison of 2 texts joins. A line in 2 ranges takes the first, a mark
+  paints over them, they paint over the highlight, and an empty list takes them all
+  off. `line_grounds()` reads them. `set_grounds_in_gutter(true)` lets them fill the
+  gutter of their lines too, so a band that comes in from beside the editor runs on to
+  the code.
+- `set_line_numbers(numbers)` shows other numbers in the gutter, like the lines of
+  another text these lines came from: the number of each line from the first, `None`
+  for a line with no number. A line past the list has none, a change of the text does
+  not move them, and an empty list brings the own numbers back. The gutter is as wide
+  as the biggest number. `line_numbers()` reads them.
+- `scrolled` fires with the new `scroll_top()` when the code scrolls by the user, by a
+  move of the cursor or by a change of the text. `set_scroll_top(top)` scrolls the
+  code and fires nothing, so 2 editors that follow each other do not go round.
+  `line_y(line)` is the top of a line in the points of the editor, with the scroll.
 - `cursor()`, `set_cursor(pos)`, `select(from, to)`, `select_all()`, `selection()`,
   `selected_text()`. A `CodePos` is a line and a byte of that line, both from 0.
   `cursor_moved` fires when the cursor moves.
@@ -206,6 +221,8 @@ self.editor.close_find();
   keeps the old and the new lines, so the history costs the lines it touched, not
   copies of the file. It keeps 1000 steps. A step can be joined to the one before,
   an undo then takes back both. The unit tests are in `tests.rs` and `edit_tests.rs`.
+- `decor.rs` has what an app puts on each line, `grounds.rs` the highlight and the
+  grounds of ranges of lines, `gutter.rs` the icons and the numbers of the gutter.
 - `pairs.rs` has the pairs and their regions, `snippet.rs` the snippet parser and its
   session, `line_edit.rs` the line keys and `comments.rs` the comments of a language.
 - The view is a `TableView` with 1 row per line, so only the lines on screen are
@@ -257,7 +274,8 @@ self.editor.close_find();
 
 `Code editor look`, `Code editor typing`, `Code editor selection`, `Code editor
 clipboard`, `Code editor long file`, `Code editor gutter icon`, `Code editor gutter
-icon hover`, `Code editor find`, `Code editor find next`,
+icon hover`, `Code editor line grounds`, `Code editor line numbers`, `Code editor
+scroll place`, `Code editor find`, `Code editor find next`,
 `Code editor replace`, `Code editor app replace`, `Code editor editing ended`, `Code
 editor pairs`, `Code editor completion notes`, `Code editor completion marked`, `Code
 editor snippet`, `Code editor joined undo`, `Code editor line keys`, `Code editor line
@@ -279,4 +297,10 @@ and leaves the caret and the keys, the icons that move with their lines, and the
 that goes with the last icon unless the app keeps it. The probes of a color block skip
 the edges of an icon, so the test also counts the colored pixels of each icon. `Code
 editor gutter icon hover` pins the ground under the pointer, the tooltip and the
-ground while the icon is pressed.
+ground while the icon is pressed. `Code editor line grounds` pins 2 ranges of grounds
+under a mark and over the highlight in both themes, and the highlight once they are
+gone. `Code editor line numbers` pins the numbers of another text with lines that
+have none, a gutter as wide as 3 digits and grounds that fill it, in both themes, and
+the own numbers again. `Code editor scroll place` keeps a second editor at the scroll
+of the first through `scrolled` and `set_scroll_top`, checks that the wheel and a
+cursor that goes off the screen fire `scrolled` and that `set_scroll_top` does not.

@@ -35,7 +35,9 @@ mod code_editor_keys_back;
 /// only on a desktop, like for `code_editor_clipboard`.
 #[cfg(desktop)]
 mod code_editor_line_clipboard;
+mod code_editor_line_grounds;
 mod code_editor_line_keys;
+mod code_editor_line_numbers;
 mod code_editor_linked_places;
 mod code_editor_long_file;
 mod code_editor_long_mark;
@@ -52,6 +54,7 @@ mod code_editor_panel_rest;
 mod code_editor_pointer;
 mod code_editor_read_only;
 mod code_editor_replace;
+mod code_editor_scroll_place;
 mod code_editor_selection;
 mod code_editor_snippet;
 mod code_editor_typing;

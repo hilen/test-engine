@@ -5,12 +5,13 @@ use unicode_width::UnicodeWidthChar;
 use super::{
     comments::CommentRules,
     completion::CompletionList,
-    decor::MarkKind,
+    decor::{LineDecor, MarkKind},
     edit::LinesChanged,
     find::FindState,
     find_bar::FindBar,
-    gutter::{GutterIcon, IconRoom, KeepRoom},
-    inlay::{Inlays, Shown},
+    grounds::LineGrounds,
+    gutter::{IconRoom, KeepRoom},
+    inlay::Shown,
     line::{CodeLine, Columns, LineLook, code_label},
     pairs::BracketRules,
     pointer::{CodePress, Rest},
@@ -25,8 +26,8 @@ use crate::{
     },
     gm::{LossyConvert, ToF32, flat::Point},
     ui::{
-        CellRegistry, CodeScope, Container, Label, Setup, TableData, TableView, ToLabel, UIColor, View,
-        ViewCallbacks, ViewData, ViewFrame, ViewTouch, WeakView, view, view::DoubleTap,
+        CellRegistry, Container, Label, Setup, TableData, TableView, ToLabel, UIColor, View, ViewCallbacks,
+        ViewData, ViewFrame, ViewTouch, WeakView, view, view::DoubleTap,
     },
     window::request_frame,
 };
@@ -41,20 +42,6 @@ const END_ROOM: f32 = 2.0;
 /// The scroll bars of the table are drawn over the edges of the rows. The
 /// rows can scroll this far past them, and the cursor stays clear of them.
 pub(super) const BAR_ROOM: f32 = 12.0;
-
-/// What the app puts on 1 line: its colors, a mark, the lines under and
-/// the colors behind parts of it, the texts inside it that are no part of
-/// the file, and where its strings and comments are.
-#[derive(Debug, Default, Clone)]
-pub(super) struct LineDecor {
-    pub runs:        Vec<(Range<usize>, UIColor)>,
-    pub mark:        Option<(String, MarkKind)>,
-    pub underlines:  Vec<(Range<usize>, UIColor)>,
-    pub backgrounds: Vec<(Range<usize>, UIColor)>,
-    pub inlays:      Inlays,
-    pub scopes:      Vec<(Range<usize>, CodeScope)>,
-    pub icon:        Option<GutterIcon>,
-}
 
 /// A view that edits code. The text is kept as lines, and only the lines
 /// on screen are views, so a long file costs no more to show than a short
@@ -84,7 +71,12 @@ pub struct CodeEditor {
     pub(super) decor:       Vec<LineDecor>,
     /// The width of every line in columns, with the lines.
     pub(super) widths:      Vec<usize>,
-    highlight:              Option<Range<usize>>,
+    pub(super) highlight:   Option<Range<usize>>,
+    pub(super) grounds:     LineGrounds,
+    /// The numbers of `set_line_numbers`, empty for the own ones.
+    pub(super) numbers:     Vec<Option<usize>>,
+    /// The scroll top `scrolled` told last, or the one the app set.
+    told_top:               f32,
     style:                  CodeEditorStyle,
     pub(super) columns:     Columns,
     /// What the rows do on the next frame to show the text, the cursor and
@@ -148,6 +140,11 @@ pub struct CodeEditor {
     /// view, a field that took them or an unselect. Keys that go into its
     /// own find bar and back fire nothing. An app saves the file here.
     pub editing_ended:       Event,
+    /// The code scrolled up or down, with its new `scroll_top`: by the
+    /// user, by a move of the cursor or by a change of the text. A
+    /// `set_scroll_top` of the app fires nothing, so 2 editors that follow
+    /// each other do not go round.
+    pub scrolled:            Event<f32>,
 
     /// The gutter under the rows, so it goes on below the last line.
     #[init]
@@ -169,6 +166,7 @@ impl Setup for CodeEditor {
         self.setup_touch();
         self.setup_find();
         self.size_changed().sub(move || self.relayout());
+        self.table.scrolled().sub(move || self.scroll_moved());
         self.use_style();
     }
 
@@ -202,6 +200,7 @@ impl CodeEditor {
         this.relayout();
         this.table.set_content_offset(0);
         this.table.set_content_offset_x(0);
+        this.scroll_moved();
         if this.find.open {
             this.search();
         }
@@ -266,18 +265,6 @@ impl CodeEditor {
     /// The message of the mark on `line`.
     pub fn mark(&self, line: usize) -> Option<&str> {
         self.decor.get(line)?.mark.as_ref().map(|(message, _)| message.as_str())
-    }
-
-    /// Lights the lines of `lines` with the highlight color, like the
-    /// lines of a part picked in a 3D view. `None` lights none.
-    pub fn set_highlight(&self, lines: Option<Range<usize>>) {
-        let mut this = weak_from_ref(self);
-        this.highlight = lines;
-        this.refresh();
-    }
-
-    pub fn highlight(&self) -> Option<Range<usize>> {
-        self.highlight.clone()
     }
 
     pub fn style(&self) -> CodeEditorStyle {
@@ -407,6 +394,7 @@ impl CodeEditor {
         if self.line_top(changed.start) + changed.removed.to_f32() * row <= shown_top {
             let moved = (changed.inserted.to_f32() - changed.removed.to_f32()) * row;
             self.table.set_content_offset(-(shown_top + moved));
+            self.scroll_moved();
         }
         let first = self.follow_mirrored(changed.start);
         self.changed.trigger(first);
@@ -464,6 +452,26 @@ impl CodeEditor {
     /// Scrolls `line` to the top, or as near as the end allows.
     pub fn scroll_to_line(&mut self, line: usize) {
         self.table.scroll_to_row(line);
+        self.scroll_moved();
+    }
+
+    /// How far the code is scrolled down, in points from its top.
+    pub fn scroll_top(&self) -> f32 {
+        -self.table.content_offset()
+    }
+
+    /// Scrolls the code so `top` points of it are above the editor, as
+    /// far as its end allows. Fires no `scrolled`.
+    pub fn set_scroll_top(&self, top: f32) {
+        let mut this = weak_from_ref(self);
+        this.table.set_content_offset(-top);
+        this.told_top = this.scroll_top();
+    }
+
+    /// Where the top of `line` is now, in the points of the editor, with
+    /// the scroll. The line count gives the bottom of the last line.
+    pub fn line_y(&self, line: usize) -> f32 {
+        self.line_top(line) + self.table.content_offset() + self.table.y()
     }
 
     /// The height of 1 line in points.
@@ -528,7 +536,7 @@ impl CodeEditor {
         self.table.set_frame((0.0, top, width, (height - top).max(0.0)));
 
         let cell = self.measure.cell_size();
-        let digits = self.text.line_count().to_string().len().max(MIN_DIGITS);
+        let digits = self.widest_number().to_string().len().max(MIN_DIGITS);
         let digits: f32 = digits.lossy_convert();
         let widest: f32 = self.widths.iter().copied().max().unwrap_or(0).lossy_convert();
 
@@ -624,6 +632,16 @@ impl CodeEditor {
         self.cursor_moved.trigger(self.text.cursor());
     }
 
+    /// Tells `scrolled` when the scroll top is another one than it told
+    /// last.
+    fn scroll_moved(&mut self) {
+        let top = self.scroll_top();
+        if top.to_bits() != self.told_top.to_bits() {
+            self.told_top = top;
+            self.scrolled.trigger(top);
+        }
+    }
+
     /// Scrolls so the line and the column of the cursor are on screen.
     fn scroll_to_cursor(&mut self) {
         let cursor = self.text.cursor();
@@ -646,6 +664,7 @@ impl CodeEditor {
         } else if top + row > shown_top + height {
             self.table.set_content_offset(height - top - row);
         }
+        self.scroll_moved();
 
         let x = self.x_of(from);
         let end = if to.line == from.line { self.x_of(to) } else { x };
@@ -746,6 +765,7 @@ impl TableData for CodeEditor {
         let cursor = self.text.cursor();
         let look = LineLook {
             number:      index + 1,
+            shown:       self.number_of(index),
             text:        self.text.line(index),
             runs:        decor.map_or(&[], |decor| decor.runs.as_slice()),
             selected:    self.text.selected_on(index),
@@ -755,7 +775,8 @@ impl TableData for CodeEditor {
             underlines:  decor.map_or(&[], |decor| decor.underlines.as_slice()),
             backgrounds: decor.map_or(&[], |decor| decor.backgrounds.as_slice()),
             inlays:      decor.map_or(&[][..], |decor| decor.inlays.items()),
-            highlighted: self.highlight.as_ref().is_some_and(|lines| lines.contains(&index)),
+            ground:      self.ground_of(index),
+            gutter:      self.gutter_ground_of(index),
             matches:     self.find.on_line(index),
         };
         cell.show(&look, &self.columns, &self.style);

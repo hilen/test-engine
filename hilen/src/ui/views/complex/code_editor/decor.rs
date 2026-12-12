@@ -6,7 +6,9 @@
 
 use std::ops::Range;
 
-use super::{comments::CommentRules, pairs::BracketRules, view::CodeEditor};
+use super::{
+    comments::CommentRules, gutter::GutterIcon, inlay::Inlays, pairs::BracketRules, view::CodeEditor,
+};
 use crate::{
     deps::refs::weak_from_ref,
     ui::{CodeScope, ToLabel, UIColor},
@@ -20,6 +22,20 @@ pub enum MarkKind {
     Error,
     Warning,
     Note,
+}
+
+/// What the app puts on 1 line: its colors, a mark, the lines under and
+/// the colors behind parts of it, the texts inside it that are no part of
+/// the file, and where its strings and comments are.
+#[derive(Debug, Default, Clone)]
+pub(super) struct LineDecor {
+    pub runs:        Vec<(Range<usize>, UIColor)>,
+    pub mark:        Option<(String, MarkKind)>,
+    pub underlines:  Vec<(Range<usize>, UIColor)>,
+    pub backgrounds: Vec<(Range<usize>, UIColor)>,
+    pub inlays:      Inlays,
+    pub scopes:      Vec<(Range<usize>, CodeScope)>,
+    pub icon:        Option<GutterIcon>,
 }
 
 impl CodeEditor {

@@ -123,6 +123,37 @@ impl CodeEditor {
         self
     }
 
+    /// Shows other numbers in the gutter, like the lines of another text
+    /// that these lines came from: the number of each line from the first,
+    /// `None` for a line with no number. A line past the list has none.
+    /// The numbers stay on their lines, a change of the text does not move
+    /// them. An empty list brings the own numbers back.
+    pub fn set_line_numbers(&self, numbers: impl IntoIterator<Item = Option<usize>>) {
+        let mut this = weak_from_ref(self);
+        this.numbers = numbers.into_iter().collect();
+        this.refresh_columns();
+    }
+
+    pub fn line_numbers(&self) -> &[Option<usize>] {
+        &self.numbers
+    }
+
+    /// The number the gutter shows for the line at `index`.
+    pub(super) fn number_of(&self, index: usize) -> Option<usize> {
+        if self.numbers.is_empty() {
+            return Some(index + 1);
+        }
+        self.numbers.get(index).copied().flatten()
+    }
+
+    /// The biggest number the gutter shows, which sets its width.
+    pub(super) fn widest_number(&self) -> usize {
+        if self.numbers.is_empty() {
+            return self.text.line_count();
+        }
+        self.numbers.iter().flatten().copied().max().unwrap_or(0)
+    }
+
     /// The middle of the icon in the gutter of `line`, in the points of
     /// the editor. `None` for a line with no icon. For a test that
     /// presses it.
