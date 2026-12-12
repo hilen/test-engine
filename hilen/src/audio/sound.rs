@@ -4,6 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use anyhow::{Context, Result};
 use kira::{
     Decibels, PlaybackRate, Tween,
     sound::{
@@ -41,6 +42,22 @@ impl Sound {
     /// opens the device.
     pub fn has_output() -> bool {
         effects().is_some()
+    }
+
+    /// Like `load_data`, but a file kira cannot decode is an error and not
+    /// the default sound, so an app can say that a file does not play.
+    pub fn try_load_data(data: &[u8], name: impl ToString) -> Result<Self> {
+        let name = name.to_string();
+        let data = decode(data).with_context(|| format!("cannot decode the sound {name}"))?;
+        Ok(Self {
+            path: name.into(),
+            data,
+        })
+    }
+
+    /// The length in seconds.
+    pub fn duration(&self) -> f64 {
+        self.data.duration().as_secs_f64()
     }
 
     pub fn play(&mut self) {
@@ -132,6 +149,19 @@ impl Playing {
             .as_ref()
             .is_some_and(|handle| handle.state() != PlaybackState::Stopped)
     }
+
+    /// Seconds from the start of the sound to the place it plays now, 0
+    /// without an output device.
+    pub fn position(&self) -> f64 {
+        self.handle.as_ref().map_or(0.0, StaticSoundHandle::position)
+    }
+
+    /// Plays on from `seconds` after the start.
+    pub fn seek_to(&mut self, seconds: f64) {
+        if let Some(handle) = &mut self.handle {
+            handle.seek_to(seconds);
+        }
+    }
 }
 
 impl Drop for Playing {
@@ -211,5 +241,19 @@ mod test {
         let default = decode(DEFAULT_SOUND_DATA).expect("the default sound decodes");
         assert_eq!(sound.path, PathBuf::from("broken.ogg"));
         assert_eq!(sound.data.frames.len(), default.frames.len());
+    }
+
+    #[test]
+    fn a_try_load_of_undecodable_data_is_an_error() {
+        let error =
+            Sound::try_load_data(b"not a sound", "whistle.m4a").expect_err("undecodable data is an error");
+        assert!(format!("{error:#}").contains("whistle.m4a"), "{error:#}");
+        assert!(Sound::try_load_data(DEFAULT_SOUND_DATA, "pek.wav").is_ok());
+    }
+
+    #[test]
+    fn the_duration_is_the_frames_over_the_sample_rate() {
+        let sound = Sound::from_frames(100, vec![kira::Frame::ZERO; 50]);
+        assert!((sound.duration() - 0.5).abs() < 1e-9, "{}", sound.duration());
     }
 }

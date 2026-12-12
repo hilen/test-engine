@@ -43,8 +43,12 @@ extern "C" fn typed(text: *const c_char) {
     for ch in text.chars() {
         match ch {
             // The Return key of a screen keyboard types a new line.
-            '\n' | '\r' => Input::on_key(NamedKey::Enter),
-            '\t' => Input::on_key(NamedKey::Tab),
+            '\n' | '\r' => {
+                Input::on_key(NamedKey::Enter);
+            }
+            '\t' => {
+                Input::on_key(NamedKey::Tab);
+            }
             ch => Input::on_char(ch, None),
         }
     }

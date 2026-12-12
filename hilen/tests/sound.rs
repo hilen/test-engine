@@ -44,6 +44,25 @@ fn play_once_stops_early_and_ends_by_itself() {
     assert!(stops_within(&playing, END_WAIT), "the tone never ended by itself");
 }
 
+#[test]
+fn a_jump_moves_the_position() {
+    let mut sound = Sound::load_data(TONE, "tone.ogg");
+    assert!((sound.duration() - 1.0).abs() < 0.05, "{}", sound.duration());
+
+    if !Sound::has_output() {
+        assert!(sound.play_once(0.0).position().abs() < f64::EPSILON);
+        return;
+    }
+
+    let mut playing = sound.play_once(0.0);
+    playing.seek_to(0.6);
+    let started = Instant::now();
+    while playing.position() < 0.6 {
+        assert!(started.elapsed() < STOP_WAIT, "the jump never moved the position");
+        sleep(Duration::from_millis(10));
+    }
+}
+
 fn stops_within(playing: &Playing, limit: Duration) -> bool {
     let started = Instant::now();
     while playing.is_playing() {
