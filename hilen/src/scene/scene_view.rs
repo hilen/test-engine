@@ -64,6 +64,7 @@ pub struct SceneView {
     picture: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl SceneView {
     /// Runs `scene` in this view. Any scene that ran before, in a view or
     /// over the whole window, stops.

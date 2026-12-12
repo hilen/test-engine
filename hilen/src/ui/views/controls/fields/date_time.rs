@@ -43,6 +43,7 @@ pub struct TimeField {
     field: TextField,
 }
 
+#[ui_proc::design_calls]
 impl TimeField {
     pub fn time(&self) -> Option<NaiveTime> {
         self.time
@@ -133,6 +134,7 @@ pub struct DateField {
     calendar: CalendarPanel,
 }
 
+#[ui_proc::design_calls]
 impl DateField {
     pub fn date(&self) -> Option<NaiveDate> {
         self.date
@@ -472,6 +474,7 @@ impl ViewCallbacks for CalendarPanel {
     }
 }
 
+#[ui_proc::design_calls]
 impl CalendarPanel {
     /// Puts the calendar under or over the field, in the points of the view
     /// it sits in.

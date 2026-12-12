@@ -79,7 +79,9 @@ build, which load over the network, so a browser build needs it.
 `MarkdownView`, and `noise` is `hilen::generate`. Off by default, `diff-view` is `DiffPanel`, the diff of 1
 file on the data of the [filediff](https://github.com/hilen/filediff) crate, see
 [docs/diff-view.md](docs/diff-view.md), and `plot` is `GraphView`, formulas drawn as graphs,
-see [docs/formula-plot.md](docs/formula-plot.md). `login`, `google-access` and `speech`
+see [docs/formula-plot.md](docs/formula-plot.md). Also off by default, `design` builds views
+while the app runs from the Rust lines of a design, `build_design`, with no build, see
+[docs/design.md](docs/design.md). `login`, `google-access` and `speech`
 turn `net` on. A crate of shared views depends on `hilen` with
 `default-features = false`: on macOS that is 295 crates where the defaults are 437, and
 the app that links it brings the rest. `make ci` runs clippy on `hilen` with no default

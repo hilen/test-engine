@@ -122,6 +122,7 @@ impl Setup for LogView {
     }
 }
 
+#[ui_proc::design_calls]
 impl LogView {
     pub fn set_data_source(mut self: Weak<Self>, data: Weak<dyn LogData>) -> Weak<Self> {
         self.data = data;
@@ -228,6 +229,7 @@ impl LogView {
     }
 }
 
+#[ui_proc::design_calls]
 impl LogView {
     fn use_style(&mut self) {
         let style = self.style;

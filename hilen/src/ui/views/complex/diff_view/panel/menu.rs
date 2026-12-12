@@ -14,6 +14,7 @@ pub(super) enum Discard {
     Line { hunk: usize, line: usize },
 }
 
+#[ui_proc::design_calls]
 impl DiffPanel {
     /// The discard of the row and half under a panel position, none for a
     /// line that did not change or a panel that cannot discard.

@@ -59,6 +59,7 @@ impl ModalView<(), bool> for Question {
     }
 }
 
+#[ui_proc::design_calls]
 impl Question {
     pub fn ask(question: impl Into<String>) -> Self {
         Question {

@@ -164,10 +164,26 @@ impl From<UIRequest> for InspectorCommand {
     }
 }
 
+/// A file a design names, with its bytes as base64.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DesignFile {
+    pub name: String,
+    pub data: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum UIRequest {
     SetScale(f32),
     GetUI,
+    /// Builds the views of a design over the whole window, see
+    /// docs/design.md. An app built without `hilen/design` answers with an
+    /// error.
+    LoadDesign {
+        source: String,
+        files:  Vec<DesignFile>,
+    },
+    /// Removes the design that `LoadDesign` put over the app.
+    CloseDesign,
     EditRule {
         view_id:    String,
         rule_index: usize,

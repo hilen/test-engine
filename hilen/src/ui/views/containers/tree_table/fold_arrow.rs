@@ -30,6 +30,7 @@ impl Setup for FoldArrow {
     }
 }
 
+#[ui_proc::design_calls]
 impl FoldArrow {
     pub(super) fn show(mut self: Weak<Self>, key: u64, has_rows: bool, open: bool, tint: Option<UIColor>) {
         self.key = key;

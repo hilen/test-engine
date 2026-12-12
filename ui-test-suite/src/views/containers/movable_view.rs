@@ -1,7 +1,11 @@
 use anyhow::Result;
 use hilen::{
+    dispatch::from_main,
     refs::Weak,
-    ui::{Container, GREEN, MovableView, Setup, ViewData, ViewFrame, ViewTest, view},
+    ui::{
+        Color, Container, DynamicColor, GREEN, MovableView, Setup, Theme, ThemeMode, ViewData, ViewFrame,
+        ViewTest, view,
+    },
     ui_test::{check_colors, inject_touches},
 };
 
@@ -170,6 +174,119 @@ fn check_resized_to_min_size() -> Result<()> {
              300  464 - #597c95
                4  592 - #597c95
              592  592 - #597c95
+        ",
+    )?;
+
+    Ok(())
+}
+
+/// The bar, its title and the corner in the dark theme, first with the
+/// colors the panel has by itself, then with the colors an app gives it.
+#[view]
+struct MovableViewThemed {
+    #[init]
+    movable: MovableView<Container>,
+}
+
+impl Setup for MovableViewThemed {
+    fn setup(self: Weak<Self>) {
+        self.set_color(DynamicColor::new(Color::hex("#E9E9EE"), Color::hex("#1C1C1E")));
+        self.movable.set_title("Movable view");
+        self.movable.set_frame((10, 10, 400, 300));
+        self.movable
+            .target_view
+            .set_color(DynamicColor::new(Color::hex("#CFE3FF"), Color::hex("#22344F")));
+    }
+}
+
+impl ViewTest for MovableViewThemed {
+    fn perform_test(view: Weak<Self>) -> Result<()> {
+        from_main(|| Theme::set_mode(ThemeMode::Dark));
+        let checked = check_dark(view);
+        from_main(|| Theme::set_mode(ThemeMode::System));
+        checked
+    }
+}
+
+fn check_dark(view: Weak<MovableViewThemed>) -> Result<()> {
+    check_colors(
+        r"
+         592    4 - #1c1c1e
+         116   20 - #f2f2f4
+         136   20 - #f2f2f4
+         148   28 - #2a2d33
+         184   28 - #2a2d33
+         196   28 - #f2f2f4
+         276   28 - #2a2d33
+         156   32 - #f2f2f4
+         204   32 - #2a2d33
+         220   32 - #f2f2f4
+         116   36 - #f2f2f4
+         136   36 - #f1f1f3
+         168   36 - #f1f1f3
+         188   36 - #f2f2f4
+         228   36 - #2a2d33
+         248   36 - #f1f1f3
+         288   36 - #f2f2f4
+         408  132 - #22344f
+          12  144 - #22344f
+         292  156 - #22344f
+         204  236 - #22344f
+         408  288 - #9a9aa0
+          12  292 - #22344f
+         400  300 - #9a9aa0
+         408  300 - #9a9aa0
+         388  308 - #9a9aa0
+         396  308 - #9a9aa0
+         408  308 - #9a9aa0
+         156  440 - #1c1c1e
+         300  588 - #1c1c1e
+           4  592 - #1c1c1e
+         592  592 - #1c1c1e
+        ",
+    )?;
+
+    from_main(move || {
+        view.movable
+            .set_bar_color(Color::hex("#3B2F63"))
+            .set_title_color(Color::hex("#FFD166"))
+            .set_corner_color(DynamicColor::new(Color::hex("#E85D04"), Color::hex("#FF8C42")));
+    });
+
+    check_colors(
+        r"
+         592    4 - #1c1c1e
+         136   20 - #ffd166
+         208   20 - #3b2f63
+         120   24 - #ffd166
+         188   28 - #ffd166
+         228   28 - #3b2f63
+         272   28 - #3b2f63
+         156   32 - #ffd166
+         204   32 - #3b2f63
+         116   36 - #ffd166
+         136   36 - #fed066
+         168   36 - #fed066
+         180   36 - #3b2f63
+         196   36 - #ffd166
+         248   36 - #fed066
+         276   36 - #3b2f63
+         288   36 - #ffd166
+         408  128 - #22344f
+          12  140 - #22344f
+         320  208 - #22344f
+         204  236 - #22344f
+         408  288 - #ff8c42
+          12  296 - #22344f
+         400  300 - #ff8c42
+         408  300 - #ff8c42
+         388  308 - #ff8c42
+         396  308 - #ff8c42
+         408  308 - #ff8c42
+         164  436 - #1c1c1e
+         300  588 - #1c1c1e
+           4  592 - #1c1c1e
+         592  592 - #1c1c1e
         ",
     )?;
 

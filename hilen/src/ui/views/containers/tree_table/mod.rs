@@ -79,6 +79,7 @@ impl Setup for TreeTable {
     }
 }
 
+#[ui_proc::design_calls]
 impl TreeTable {
     pub fn set_data_source(mut self: Weak<Self>, data: Weak<dyn TreeData>) -> Weak<Self> {
         self.data = data;

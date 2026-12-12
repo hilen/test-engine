@@ -42,6 +42,7 @@ impl Drop for Picture {
     }
 }
 
+#[ui_proc::design_calls]
 impl CameraView {
     /// The camera to show, none for an empty view.
     pub fn set_camera(&self, camera: Option<Camera>) -> &Self {

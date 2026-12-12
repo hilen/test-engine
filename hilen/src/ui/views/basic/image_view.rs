@@ -44,6 +44,7 @@ pub struct ImageView {
     pub flip_y: bool,
 }
 
+#[ui_proc::design_calls]
 impl ImageView {
     pub(crate) fn image(&self) -> Weak<Image> {
         self.image

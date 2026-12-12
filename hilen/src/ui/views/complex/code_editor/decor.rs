@@ -38,6 +38,7 @@ pub(super) struct LineDecor {
     pub icon:        Option<GutterIcon>,
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Marks `line` like `set_mark`, in the colors of `kind`. A warning
     /// looks other than an error.

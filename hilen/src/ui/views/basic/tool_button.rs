@@ -89,6 +89,7 @@ pub struct ToolButton {
     icon: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl ToolButton {
     pub fn text(&self) -> &str {
         self.label.text()
@@ -280,6 +281,7 @@ impl ToolButton {
     }
 }
 
+#[ui_proc::design_calls]
 impl ToolButton {
     fn tint(&self) -> UIColor {
         if !self.enabled {

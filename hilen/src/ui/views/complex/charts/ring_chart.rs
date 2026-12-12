@@ -177,6 +177,7 @@ pub struct RingChart {
     plot: DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl RingChart {
     /// Replaces the pieces of the first ring.
     pub fn set_pieces(&self, pieces: impl IntoIterator<Item = RingPiece>) -> &Self {

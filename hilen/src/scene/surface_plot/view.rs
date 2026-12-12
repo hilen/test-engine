@@ -94,6 +94,7 @@ pub struct SurfacePlotView {
     scene_view: SceneView,
 }
 
+#[ui_proc::design_calls]
 impl SurfacePlotView {
     /// A still picture of the surface of `function` over x and y from
     /// `-half` to `half`, seen from where the live view starts, over the

@@ -9,6 +9,7 @@ pub(crate) struct ScrollContent {
     pub(super) content_size: Size,
 }
 
+#[ui_proc::design_calls]
 impl ScrollContent {
     pub(super) fn content_offset_mut(&mut self) -> &mut f32 {
         &mut self.__base_view().__content_offset

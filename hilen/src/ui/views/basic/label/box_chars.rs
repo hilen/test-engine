@@ -1,6 +1,7 @@
 use super::Label;
 use crate::{deps::refs::weak_from_ref, text::BoxChars};
 
+#[ui_proc::design_calls]
 impl Label {
     /// Draws every box char of the text, U+2500 to U+257F, over its whole
     /// cell the way a terminal does: from the top of its line to the top

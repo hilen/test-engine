@@ -20,6 +20,7 @@ pub struct PointView {
     y: NumberView,
 }
 
+#[ui_proc::design_calls]
 impl PointView {
     pub fn point(&self) -> Point {
         (self.x.value(), self.y.value()).into()

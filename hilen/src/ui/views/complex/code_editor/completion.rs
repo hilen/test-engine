@@ -133,6 +133,7 @@ fn row_label(label: Weak<Label>, style: &CodeEditorStyle) {
     label.set_cell_grid(false);
 }
 
+#[ui_proc::design_calls]
 impl CompletionList {
     fn height(count: usize) -> f32 {
         count.min(MOST_ROWS).to_f32() * ROW_HEIGHT
@@ -232,6 +233,7 @@ impl Setup for CompletionCell {
     }
 }
 
+#[ui_proc::design_calls]
 impl CompletionCell {
     fn fill(self: Weak<Self>, row: &Completion, selected: bool, style: &CodeEditorStyle, columns: Columns) {
         let mut left = PADDING;
@@ -281,6 +283,7 @@ fn shown_name(row: &Completion) -> (String, Option<Range<usize>>) {
     (text, Some(start..end))
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Shows `items` as a list under the place `at`, like the start of
     /// the word the user types, with the first one marked, which fires

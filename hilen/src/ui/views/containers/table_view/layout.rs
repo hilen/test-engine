@@ -31,6 +31,7 @@ fn shift_sideways(view: WeakView, offset: f32) {
     }
 }
 
+#[ui_proc::design_calls]
 impl TableView {
     /// Moves the marked views of every cell on screen to the current
     /// sideways offset. Runs after every layout too, a cell set up for a

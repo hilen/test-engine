@@ -7,6 +7,7 @@ use crate::{
     ui::layout::{Anchor, layout_rule::LayoutRule},
 };
 
+#[ui_proc::design_calls]
 impl Placer {
     pub fn t(&self, offset: impl ToF32) -> &Self {
         self.rules().push(LayoutRule::make(Anchor::Top, offset.to_f32()));
@@ -37,6 +38,7 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     pub fn tb(&self, offset: impl ToF32) -> &Self {
         self.t(offset).b(offset)
@@ -87,6 +89,7 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     pub fn tlb(&self, offset: impl ToF32) -> &Self {
         self.t(offset).l(offset).b(offset)
@@ -185,6 +188,7 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     #[cfg(feature = "ui-tests")]
     pub(crate) fn sides(&self, sides: &str, offset: impl ToF32) -> &Self {

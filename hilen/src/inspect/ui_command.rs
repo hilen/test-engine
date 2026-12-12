@@ -8,7 +8,7 @@ use chrono::Local;
 use crate::{
     gm::flat::Point,
     inspect::{
-        InspectService, edit_log,
+        InspectService, design, edit_log,
         protocol::{AppCommand, EditEntry, Key, UIRequest, UIResponse},
         view_conversion::{ViewToInspect, weak_to_id},
         window::from_main,
@@ -32,6 +32,8 @@ impl InspectService {
                 Self::send_ui()
             }
             UIRequest::GetUI => Self::send_ui(),
+            UIRequest::LoadDesign { source, files } => design::answer_load(source, files),
+            UIRequest::CloseDesign => design::answer_close(),
             UIRequest::EditRule {
                 view_id,
                 rule_index,

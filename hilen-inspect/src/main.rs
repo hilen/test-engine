@@ -1,4 +1,5 @@
 mod commands;
+mod design;
 mod device;
 mod frames;
 mod hot;

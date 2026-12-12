@@ -27,6 +27,7 @@ pub struct SegmentedControl {
     pub changed: Event<usize>,
 }
 
+#[ui_proc::design_calls]
 impl SegmentedControl {
     /// Replaces the segments, the first one is picked.
     pub fn set_texts<T: ToString>(&self, texts: impl IntoIterator<Item = T>) -> &Self {

@@ -10,6 +10,7 @@ use crate::{
     window::request_frame,
 };
 
+#[ui_proc::design_calls]
 pub trait ViewSubviews {
     fn __manually_set_superview(&mut self, superview: WeakView);
     fn superview(&self) -> &WeakView;

@@ -45,6 +45,7 @@ pub(super) struct Rest {
     leaves:   u64,
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// The moves of the pointer come only while it is over the editor. A
     /// view gets its own `moved` only while it is pressed.

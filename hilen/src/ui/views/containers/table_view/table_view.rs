@@ -119,6 +119,7 @@ impl Setup for TableView {
     }
 }
 
+#[ui_proc::design_calls]
 impl TableView {
     pub fn set_data_source(mut self: Weak<Self>, data: Weak<dyn TableData>) -> Weak<Self> {
         self.data = data;
@@ -450,6 +451,7 @@ impl TableView {
     }
 }
 
+#[ui_proc::design_calls]
 impl TableView {
     // The whole table maps a tap to a cell index, so a tap in a
     // spacing gap selects the nearest cell instead of dying on a

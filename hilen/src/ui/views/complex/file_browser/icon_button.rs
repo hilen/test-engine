@@ -24,6 +24,7 @@ pub(super) struct IconButton {
     image: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl IconButton {
     pub(super) fn set_icon(mut self: Weak<Self>, icon: Icon) {
         self.icon = Some(icon);

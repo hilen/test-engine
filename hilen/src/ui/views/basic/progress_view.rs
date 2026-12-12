@@ -11,6 +11,7 @@ pub struct ProgressView {
     pub bar:  Container,
 }
 
+#[ui_proc::design_calls]
 impl ProgressView {
     pub fn inc_progress(self: Weak<Self>, progress: impl ToF32) -> Weak<Self> {
         self.set_progress(self.progress + progress.to_f32())

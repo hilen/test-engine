@@ -42,6 +42,7 @@ pub struct ColorPicker {
     hex:    TextField,
 }
 
+#[ui_proc::design_calls]
 impl ColorPicker {
     pub fn color(&self) -> Color {
         self.color

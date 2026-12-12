@@ -3,6 +3,7 @@ use std::mem::discriminant;
 use super::{ColorRun, Label};
 use crate::ui::damage::PaintKey;
 
+#[ui_proc::design_calls]
 impl Label {
     /// Everything of the label the drawer reads to draw it, beyond what
     /// every view has, see `Walk::key`. A new field of `Label` that

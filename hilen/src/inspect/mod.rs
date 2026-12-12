@@ -4,6 +4,7 @@ pub mod protocol;
 
 #[cfg(any(apple, test))]
 mod bonjour;
+mod design;
 mod drag;
 mod edit_log;
 mod frames;

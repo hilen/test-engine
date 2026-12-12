@@ -36,6 +36,7 @@ pub struct RadioOption {
     label: Label,
 }
 
+#[ui_proc::design_calls]
 impl RadioOption {
     pub fn set_selected(&self, selected: bool) -> &Self {
         self.dot.set_hidden(!selected);

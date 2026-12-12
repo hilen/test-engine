@@ -32,6 +32,7 @@ pub struct HeatGrid {
     views:   Vec<Weak<Label>>,
 }
 
+#[ui_proc::design_calls]
 impl HeatGrid {
     /// Replaces the grid. `values[row][column]` shades a cell and
     /// `format` gives its text.

@@ -4,6 +4,7 @@ use quote::{format_ident, quote};
 use syn::{
     __private::TokenStream2,
     Attribute, Data, DeriveInput, Field, Fields, FieldsNamed, Ident, LitStr, Meta, Path, Token, Type,
+    Visibility,
     parse::{Parse, ParseStream, Parser},
     parse_macro_input, parse_quote,
     token::{Bracket, Pound},
@@ -13,8 +14,8 @@ pub(crate) static VIEWS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// `#[view(crate = some::path)]` - the path providing `ui`, `refs` and
 /// `educe`. Defaults to `hilen`.
-struct ViewArgs {
-    root: Path,
+pub(crate) struct ViewArgs {
+    pub(crate) root: Path,
 }
 
 impl Parse for ViewArgs {
@@ -64,6 +65,8 @@ pub fn view_impl(attr: TokenStream, stream: TokenStream) -> TokenStream {
         .to_compile_error()
         .into();
     };
+
+    let design_registration = design_registration(name, &name_str, fields, &root, is_generic);
 
     let inits = add_inits(name, fields, &root);
 
@@ -193,6 +196,8 @@ pub fn view_impl(attr: TokenStream, stream: TokenStream) -> TokenStream {
 
         #ui_test_registration
 
+        #design_registration
+
     }
     .into()
 }
@@ -253,4 +258,49 @@ fn add_inits(root_name: &Ident, fields: &mut FieldsNamed, root: &Path) -> TokenS
     }
 
     res
+}
+
+/// Registers the view by its name and its public `Event` fields, so a
+/// design can make it with `add_view` and hand a closure to its events.
+fn design_registration(
+    name: &Ident,
+    name_str: &LitStr,
+    fields: &FieldsNamed,
+    root: &Path,
+    is_generic: bool,
+) -> TokenStream2 {
+    if !cfg!(feature = "design") || is_generic {
+        return quote!();
+    }
+    let events = fields.named.iter().filter_map(|field| {
+        if !matches!(field.vis, Visibility::Public(_)) {
+            return None;
+        }
+        let Type::Path(path) = &field.ty else {
+            return None;
+        };
+        if path.path.segments.last()?.ident != "Event" {
+            return None;
+        }
+        let ident = field.ident.as_ref()?;
+        let ident_str = LitStr::new(&ident.to_string(), ident.span());
+        Some(quote! {
+            #root::ui::design::register_event(#name_str, #ident_str, |target, closure| {
+                <#name as #root::ui::design::DesignTarget>::with_ref(target, |this| {
+                    this.#ident.val(move |value| {
+                        closure.call(vec![#root::ui::design::IntoValue::into_value(value)]);
+                    });
+                })
+            });
+        })
+    });
+    quote! {
+        const _: () = {
+            #[#root::__internal_macro_deps::ctor::ctor(unsafe, crate_path = #root::__internal_macro_deps::ctor)]
+            fn register() {
+                #root::ui::design::register_view::<#name>(#name_str);
+                #(#events)*
+            }
+        };
+    }
 }

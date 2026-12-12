@@ -10,6 +10,7 @@ use crate::{
     },
 };
 
+#[ui_proc::design_calls]
 impl TableView {
     /// The text of the cells can be selected with the mouse and copied,
     /// like the text of a text editor. Off by default. One selection goes

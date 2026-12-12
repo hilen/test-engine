@@ -9,7 +9,9 @@ use hilen::{
 use serde_json::{json, to_string_pretty};
 
 use super::{
-    build_time, drag, find, find_matches,
+    build_time,
+    design::load_ui,
+    drag, find, find_matches,
     frames::{kept_frames, pause, record, record_start, record_stop, resume, step},
     get_ui, hold,
     input::{RecordArgs, hover, keys, scroll, tap},
@@ -85,6 +87,15 @@ pub(super) enum Command {
         /// Disable the rule instead of keeping it applied
         #[arg(long)]
         disable:    bool,
+    },
+    /// Build a design over the whole window from a file of Rust lines,
+    /// with the pictures and Lucide icons it names, see docs/design.md
+    LoadUi {
+        /// The file with the lines of the design
+        file:  Option<PathBuf>,
+        /// Remove the design from the app
+        #[arg(long)]
+        close: bool,
     },
     /// Set the text of a `Label`, `Button` or `TextField`
     SetText { view_id: String, text: String },
@@ -416,6 +427,7 @@ pub(super) async fn run(client: &Client, command: Command) -> Result<()> {
             println!("ok");
         }
         Command::Hold { keys, ms } => hold(client, &keys, ms).await?,
+        Command::LoadUi { file, close } => load_ui(client, file, close).await?,
         Command::SetScale { scale } => {
             send(client, UIRequest::SetScale(scale).into()).await?;
             println!("ok");

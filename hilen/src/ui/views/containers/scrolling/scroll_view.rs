@@ -116,6 +116,7 @@ pub struct ScrollView {
     bar_x: Container,
 }
 
+#[ui_proc::design_calls]
 impl ScrollView {
     pub fn remove_all_subviews(&mut self) {
         self.content.remove_all_subviews();
@@ -358,6 +359,7 @@ impl ViewCallbacks for ScrollView {
     }
 }
 
+#[ui_proc::design_calls]
 impl ScrollView {
     fn update_bar(&mut self) {
         let height = self.height();
@@ -433,6 +435,7 @@ impl ScrollView {
     }
 }
 
+#[ui_proc::design_calls]
 impl ScrollView {
     fn update_bar_x(&mut self) {
         let width = self.width();
@@ -630,6 +633,7 @@ impl Scrollable for ScrollView {
     }
 }
 
+#[ui_proc::design_calls]
 impl ScrollView {
     /// The bar under a point of the screen and how far from the start
     /// of that bar the point is, along the bar. A bar is too thin to hit

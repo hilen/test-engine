@@ -20,6 +20,7 @@ use crate::{
 /// `docs/loops.md`. Longer than any transition or scroll glide.
 pub(crate) const ENDLESS_SECONDS: f64 = 10.0;
 
+#[ui_proc::design_calls]
 pub trait ViewData {
     fn tag(&self) -> usize;
     fn set_tag(&mut self, tag: usize) -> &mut Self;

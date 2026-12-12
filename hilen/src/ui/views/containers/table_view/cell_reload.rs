@@ -8,6 +8,7 @@ use crate::{
     ui::{TableView, TextSelection, ViewData, WeakView},
 };
 
+#[ui_proc::design_calls]
 impl TableView {
     /// The cell `index` changed, its content, its height or both. The
     /// table asks `cell_height` for the row of that cell only, moves the

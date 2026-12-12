@@ -274,6 +274,7 @@ impl RowDrag {
     }
 }
 
+#[ui_proc::design_calls]
 impl TableView {
     /// A row can be dragged to a new place. A press and a move up or down
     /// lifts it with a mouse, a hold of 0.4 seconds with a finger, where a

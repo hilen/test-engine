@@ -22,6 +22,7 @@ pub struct QrCodeView {
     image: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl QrCodeView {
     /// The text the code holds, a link most of the time. A text too long
     /// for a QR code is logged and the view stays as it was.

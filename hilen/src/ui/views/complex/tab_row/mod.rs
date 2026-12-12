@@ -207,6 +207,7 @@ impl Setup for TabRow {
     }
 }
 
+#[ui_proc::design_calls]
 impl TabRow {
     /// The tabs, in the order of the app. The picked tab stays picked while
     /// it is still an open tab of the list.

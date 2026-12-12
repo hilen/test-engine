@@ -51,6 +51,7 @@ impl ViewCallbacks for WindowButton {
     }
 }
 
+#[ui_proc::design_calls]
 impl WindowButton {
     /// Takes the control, the colors, the hover and the maximized state in.
     pub(super) fn paint(&self) {

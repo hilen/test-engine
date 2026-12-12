@@ -36,6 +36,7 @@ pub struct MathView {
 
 impl ViewCallbacks for MathView {}
 
+#[ui_proc::design_calls]
 impl MathView {
     /// Lays out `latex` at `size` points per em, as a display formula or
     /// as one inside a line, and draws it. A formula that does not parse

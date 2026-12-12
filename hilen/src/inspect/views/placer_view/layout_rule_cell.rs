@@ -54,6 +54,7 @@ impl Setup for LayoutRuleCell {
     }
 }
 
+#[ui_proc::design_calls]
 impl LayoutRuleCell {
     pub(crate) fn set_data(mut self: Weak<Self>, view: Weak<ViewRepr>, index: usize) {
         let rule = &view.placer.get_rules()[index];

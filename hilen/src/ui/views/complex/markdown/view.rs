@@ -164,6 +164,7 @@ struct Column {
     space:  f32,
 }
 
+#[ui_proc::design_calls]
 impl MarkdownView {
     /// GitHub flavored markdown, with tables, task lists and strikethrough.
     pub fn set_text(mut self: Weak<Self>, text: &str) -> Weak<Self> {

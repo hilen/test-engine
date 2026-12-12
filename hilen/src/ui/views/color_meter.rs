@@ -38,6 +38,7 @@ impl ViewCallbacks for ColorMeter {
     }
 }
 
+#[ui_proc::design_calls]
 impl ColorMeter {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn update_screenshot(mut self: Weak<Self>) {

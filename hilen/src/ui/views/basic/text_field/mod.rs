@@ -258,6 +258,7 @@ impl ViewCallbacks for TextField {
     }
 }
 
+#[ui_proc::design_calls]
 impl TextField {
     pub fn set_alignment(&self, alignment: TextAlignment) -> &Self {
         let this = weak_from_ref(self);

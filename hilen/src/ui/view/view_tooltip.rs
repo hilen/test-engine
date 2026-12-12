@@ -3,6 +3,7 @@ use crate::{
     ui::{ToLabel, TooltipContent, View, ViewTouch},
 };
 
+#[ui_proc::design_calls]
 pub trait ViewTooltip {
     /// A short text shown next to the cursor after it rests on the view.
     /// Turns hover on for the view. On a touch screen a long press shows

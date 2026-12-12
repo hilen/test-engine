@@ -26,6 +26,7 @@ struct Sides {
     room_above: bool,
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Shows `content` at the place `pos` of the code: its left edge at the
     /// char, under the line, and over the line when the window has no room

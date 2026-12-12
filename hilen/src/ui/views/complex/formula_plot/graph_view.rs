@@ -66,6 +66,7 @@ impl Setup for GraphView {
     }
 }
 
+#[ui_proc::design_calls]
 impl GraphView {
     /// Shows `graph`, live or still, in place of the one before.
     pub fn set_graph(mut self: Weak<Self>, graph: Graph, live: bool) {

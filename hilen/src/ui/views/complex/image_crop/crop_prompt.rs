@@ -127,6 +127,7 @@ impl ModalView<ImageCropRequest, Option<Vec<u8>>> for ImageCropPrompt {
     }
 }
 
+#[ui_proc::design_calls]
 impl ImageCropPrompt {
     fn photo_loaded(self: Weak<Self>, ok: bool) {
         self.status.set_hidden(ok);

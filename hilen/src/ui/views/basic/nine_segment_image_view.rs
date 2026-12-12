@@ -32,6 +32,7 @@ pub struct NineSegmentImageView {
     c: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl NineSegmentImageView {
     pub fn set_image(self: Weak<Self>, name: impl Display) {
         [self.tl, self.tr, self.bl, self.br].apply(|v| {

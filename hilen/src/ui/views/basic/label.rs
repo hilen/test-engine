@@ -184,6 +184,7 @@ pub struct Label {
     font: Weak<Font>,
 }
 
+#[ui_proc::design_calls]
 impl Label {
     pub fn text(&self) -> &str {
         &self.text
@@ -530,6 +531,7 @@ impl Label {
     }
 }
 
+#[ui_proc::design_calls]
 impl Label {
     pub fn set_alignment(&self, alignment: TextAlignment) -> &Self {
         weak_from_ref(self).alignment = alignment;
@@ -743,6 +745,7 @@ impl Label {
     }
 }
 
+#[ui_proc::design_calls]
 impl Label {
     pub fn set_default_text_size(size: impl ToF32) {
         DEFAULT_TEXT_SIZE.store(size.to_f32(), Ordering::Relaxed);
@@ -804,6 +807,7 @@ pub(crate) struct ColorRun {
     pub dynamic: Option<DynamicColor>,
 }
 
+#[ui_proc::design_calls]
 pub trait AddLabel {
     fn add_label(&self, text: impl ToLabel) -> &Self;
 }

@@ -43,6 +43,7 @@ pub(super) struct Toolbar {
     line:                      Container,
 }
 
+#[ui_proc::design_calls]
 impl Toolbar {
     /// The height the toolbar needs at a width: 1 row, or 2 on a narrow
     /// screen.

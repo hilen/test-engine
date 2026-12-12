@@ -188,6 +188,7 @@ impl ViewCallbacks for CodeEditor {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Puts a new text in, with the cursor at the start, no colors, no
     /// marks and no undo history.
@@ -480,6 +481,7 @@ impl CodeEditor {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     fn use_style(&mut self) {
         let style = self.style;

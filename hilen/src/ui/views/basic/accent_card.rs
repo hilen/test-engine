@@ -39,6 +39,7 @@ pub struct AccentCard {
     bar: Container,
 }
 
+#[ui_proc::design_calls]
 impl AccentCard {
     /// The color of the bar. A `DynamicColor` follows the theme.
     pub fn set_bar_color(&self, color: impl Into<UIColor>) -> &Self {

@@ -22,6 +22,7 @@ pub struct CircleView {
     drawing: DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl CircleView {
     pub fn set_radius(&self, radius: impl ToF32) -> &Self {
         let mut this = weak_from_ref(self);

@@ -34,6 +34,7 @@ pub struct SortHeader {
     pub changed: Event<(usize, SortOrder)>,
 }
 
+#[ui_proc::design_calls]
 impl SortHeader {
     /// The columns as titles and shares of the width.
     pub fn set_columns(&self, columns: impl IntoIterator<Item = (impl ToString, f32)>) -> &Self {

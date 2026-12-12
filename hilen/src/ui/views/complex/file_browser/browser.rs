@@ -129,6 +129,7 @@ pub struct FileBrowser {
     choose_bar:      ChooseBar,
 }
 
+#[ui_proc::design_calls]
 impl FileBrowser {
     /// The source to browse. Opens its first place, unless a folder is
     /// already open.
@@ -406,6 +407,7 @@ impl FileBrowser {
     }
 }
 
+#[ui_proc::design_calls]
 impl FileBrowser {
     pub(super) fn text_of(&self, path: &FilePath) -> String {
         match &self.source {

@@ -76,6 +76,7 @@ pub struct AnimatedImage {
     image_view: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl AnimatedImage {
     /// Decode a gif and start playing it from the first frame. Replaces any gif
     /// already loaded.

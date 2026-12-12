@@ -69,6 +69,7 @@ pub struct BugReportForm {
     sysinfo:                Label,
 }
 
+#[ui_proc::design_calls]
 impl BugReportForm {
     fn caption(label: Weak<Label>, text: &str) {
         label
@@ -194,6 +195,7 @@ pub struct BugReportView {
     pub(crate) send: Button,
 }
 
+#[ui_proc::design_calls]
 impl BugReportView {
     fn valid(self: Weak<Self>) -> bool {
         let email = self.form.email;

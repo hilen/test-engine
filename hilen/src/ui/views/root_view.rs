@@ -49,6 +49,7 @@ impl Setup for ScreenLayer {
     fn setup(self: Weak<Self>) {}
 }
 
+#[ui_proc::design_calls]
 impl RootView {
     pub(crate) fn add_subview_to_root(&mut self, view: Own<dyn View>) -> WeakView {
         self.screen.add_subview(view)

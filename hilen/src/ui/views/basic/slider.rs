@@ -56,6 +56,7 @@ pub struct Slider {
     circle: CircleView,
 }
 
+#[ui_proc::design_calls]
 impl Slider {
     /// A touch holds the thumb now, between `drag_began` and `drag_ended`.
     pub fn is_dragging(&self) -> bool {
@@ -237,6 +238,7 @@ impl ViewCallbacks for Slider {
     }
 }
 
+#[ui_proc::design_calls]
 impl Slider {
     fn on_touch(&mut self, touch: &Touch) {
         if touch.is_ended() {

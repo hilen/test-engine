@@ -123,6 +123,7 @@ pub struct Popover {
     drag_from:  Option<(f32, f32)>,
 }
 
+#[ui_proc::design_calls]
 impl Popover {
     /// Opens `content` tied to `anchor`, a popover on a medium or wide
     /// window and a sheet on a narrow one.

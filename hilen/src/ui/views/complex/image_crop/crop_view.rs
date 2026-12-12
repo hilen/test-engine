@@ -84,6 +84,7 @@ pub struct ImageCropView {
     mask:  DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl ImageCropView {
     /// Starts to read the photo in `bytes`, a png, a jpeg, a gif or a webp.
     /// `loaded` tells when it is in. The photo opens with its middle in the

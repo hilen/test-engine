@@ -123,6 +123,7 @@ impl Setup for DrawerShell {
     }
 }
 
+#[ui_proc::design_calls]
 impl DrawerShell {
     /// Where the app puts its sidebar.
     pub fn side(self: Weak<Self>) -> Weak<Container> {

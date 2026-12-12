@@ -57,6 +57,7 @@ pub struct Button {
     icon:  ImageView,
 }
 
+#[ui_proc::design_calls]
 impl Button {
     pub fn text(&self) -> &str {
         self.label.text()
@@ -161,6 +162,7 @@ impl Button {
     }
 }
 
+#[ui_proc::design_calls]
 impl Button {
     pub fn is_enabled(&self) -> bool {
         self.enabled
@@ -239,6 +241,7 @@ impl Button {
     }
 }
 
+#[ui_proc::design_calls]
 impl Button {
     pub fn add_transition<From: View + 'static, To: View + Default + 'static>(
         self: Weak<Self>,

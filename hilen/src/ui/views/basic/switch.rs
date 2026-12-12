@@ -55,6 +55,7 @@ pub struct Switch {
     knob:  ImageView,
 }
 
+#[ui_proc::design_calls]
 impl Switch {
     pub fn on(&self) -> bool {
         self.on

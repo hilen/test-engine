@@ -24,6 +24,7 @@ pub struct TextDropDown {
     drop: DropDown,
 }
 
+#[ui_proc::design_calls]
 impl TextDropDown {
     pub fn on_changed(&self, action: impl FnMut(String) + Send + 'static) {
         self.changed.val(action);

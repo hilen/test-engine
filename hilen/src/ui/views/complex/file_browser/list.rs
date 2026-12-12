@@ -47,6 +47,7 @@ pub(super) struct HeaderCell {
     arrow: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl HeaderCell {
     fn set_key(mut self: Weak<Self>, key: SortKey, title: &str, right_aligned: bool) {
         self.key = key;
@@ -126,6 +127,7 @@ pub(super) struct FileList {
     retry_button: Button,
 }
 
+#[ui_proc::design_calls]
 impl FileList {
     pub(super) fn set_rows(mut self: Weak<Self>, rows: Vec<Row>, status: ListStatus) {
         self.rows = rows;

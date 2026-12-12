@@ -1,3 +1,6 @@
+//! A panel the user moves by its title bar and resizes by the triangle in
+//! its bottom right corner. The content is `target_view`, under the bar.
+
 use std::ops::{Deref, DerefMut};
 
 use plat::Platform;
@@ -6,31 +9,41 @@ use ui_proc::view;
 use crate::{
     deps::refs::{Weak, weak_from_ref},
     gm::{
-        color::WHITE,
+        color::Color,
         flat::{Point, Size},
     },
     ui::{
-        Anchor::Top, ImageView, Label, Setup, TextAlignment, UIImages, View, ViewData, ViewFrame,
-        ViewSubviews, ViewTouch, view::depth_order,
+        Anchor::Top, DrawingView, DynamicColor, Label, Setup, TextAlignment, UIColor, View, ViewCallbacks,
+        ViewData, ViewFrame, ViewSubviews, ViewTouch, view::depth_order,
     },
 };
+
+/// The look of a panel the app did not style. The light values are the ones
+/// the panel always had, the dark ones keep it readable in a dark app.
+const BAR: DynamicColor = DynamicColor::new(Color::hex("#FFFFFF"), Color::hex("#2A2D33"));
+const TITLE: DynamicColor = DynamicColor::new(Color::hex("#000000"), Color::hex("#F2F2F4"));
+const CORNER: DynamicColor = DynamicColor::new(Color::hex("#444444"), Color::hex("#9A9AA0"));
+
+/// The smallest size a drag of the corner leaves.
+const SMALLEST: f32 = 100.0;
 
 #[view]
 pub struct MovableView<T: View + Default + 'static> {
     pub target_view: Weak<T>,
 
-    began_pos:  Point,
-    began_size: Size,
+    began_pos:    Point,
+    began_size:   Size,
+    corner_color: Option<DynamicColor>,
 
     #[init]
     title_label: Label,
-    corner_view: ImageView,
+    corner_view: DrawingView,
 }
 
 impl<T: View + Default + 'static> Setup for MovableView<T> {
     fn setup(mut self: Weak<Self>) {
         self.title_label.set_alignment(TextAlignment::Center);
-        self.title_label.set_color(WHITE).place().lrt(0).h(40);
+        self.title_label.set_text_color(TITLE).set_color(BAR).place().lrt(0).h(40);
         self.title_label.enable_touch();
 
         self.title_label.touch().began.val(move |touch| {
@@ -48,12 +61,9 @@ impl<T: View + Default + 'static> Setup for MovableView<T> {
 
         let corner_size = if Platform::MOBILE { 50 } else { 28 };
 
-        self.corner_view
-            .set_image(UIImages::rb())
-            .place()
-            .size(corner_size, corner_size)
-            .br(0);
+        self.corner_view.place().size(corner_size, corner_size).br(0);
         self.corner_view.enable_touch();
+        self.corner_view.size_changed().sub(move || self.paint_corner());
 
         self.corner_view.touch().began.val(move |touch| {
             self.place().clear();
@@ -63,10 +73,18 @@ impl<T: View + Default + 'static> Setup for MovableView<T> {
 
         self.corner_view.touch().moved.val(move |touch| {
             let new_size = self.size().into_point() + touch.position - self.began_pos;
-            let new_size = new_size.clamp(100.0, 100.0).into_size();
+            let new_size = new_size.clamp(SMALLEST, SMALLEST).into_size();
             self.set_size(new_size.width, new_size.height);
         });
         depth_order::set_raise(&*self.corner_view, 1);
+    }
+}
+
+impl<T: View + Default + 'static> ViewCallbacks for MovableView<T> {
+    /// The corner is resolved for the theme when it is drawn, a theme change
+    /// has to draw it again.
+    fn theme_changed(&mut self) {
+        self.paint_corner();
     }
 }
 
@@ -78,6 +96,43 @@ impl<T: View + Default> MovableView<T> {
     pub fn set_title(&self, title: &str) {
         let this = weak_from_ref(self);
         this.title_label.set_text(title);
+    }
+
+    /// The fill of the title bar.
+    pub fn set_bar_color(&self, color: impl Into<UIColor>) -> &Self {
+        self.title_label.set_color(color);
+        self
+    }
+
+    pub fn set_title_color(&self, color: impl Into<UIColor>) -> &Self {
+        self.title_label.set_text_color(color);
+        self
+    }
+
+    /// The fill of the triangle in the corner that resizes the panel.
+    pub fn set_corner_color(&self, color: DynamicColor) -> &Self {
+        let mut this = weak_from_ref(self);
+        this.corner_color = Some(color);
+        self.paint_corner();
+        self
+    }
+
+    /// The triangle of the corner: the right edge, the bottom edge and the
+    /// line between their far ends.
+    fn paint_corner(&self) {
+        self.corner_view.remove_all_paths();
+        let size = self.corner_view.size();
+        if size.width <= 0.0 || size.height <= 0.0 {
+            return;
+        }
+        self.corner_view.add_path(
+            [
+                Point::new(size.width, 0.0),
+                Point::new(size.width, size.height),
+                Point::new(0.0, size.height),
+            ],
+            self.corner_color.unwrap_or(CORNER).resolve(),
+        );
     }
 }
 

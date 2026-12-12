@@ -12,6 +12,7 @@ use crate::{
     },
 };
 
+#[ui_proc::design_calls]
 impl Placer {
     fn add_size_rule(&self, rule: LayoutRule) {
         if rule.width() {
@@ -39,37 +40,45 @@ impl Placer {
         self.w(width).h(height)
     }
 
-    pub fn same_size(&self, view: impl Deref<Target = impl View> + Copy) -> &Self {
+    pub fn same_size(&self, view: impl Deref<Target = impl View + ?Sized> + Copy) -> &Self {
         self.relative(Anchor::Width, view, 1).relative(Anchor::Height, view, 1)
     }
 
-    pub fn same_x(&self, view: impl Deref<Target = impl View>) -> &Self {
+    pub fn same_x(&self, view: impl Deref<Target = impl View + ?Sized>) -> &Self {
         self.anchor(Anchor::X, view, 1)
     }
 
-    pub fn same_y(&self, view: impl Deref<Target = impl View>) -> &Self {
+    pub fn same_y(&self, view: impl Deref<Target = impl View + ?Sized>) -> &Self {
         self.anchor(Anchor::Y, view, 1)
     }
 
-    pub fn same_width(&self, view: impl Deref<Target = impl View>) -> &Self {
+    pub fn same_width(&self, view: impl Deref<Target = impl View + ?Sized>) -> &Self {
         self.anchor(Anchor::Width, view, 1)
     }
 
-    pub fn same_height(&self, view: impl Deref<Target = impl View>) -> &Self {
+    pub fn same_height(&self, view: impl Deref<Target = impl View + ?Sized>) -> &Self {
         self.anchor(Anchor::Height, view, 1)
     }
 
-    pub fn relative_width(&self, view: impl Deref<Target = impl View>, multiplier: impl ToF32) -> &Self {
+    pub fn relative_width(
+        &self,
+        view: impl Deref<Target = impl View + ?Sized>,
+        multiplier: impl ToF32,
+    ) -> &Self {
         self.relative(Anchor::Width, view, multiplier)
     }
 
-    pub fn relative_height(&self, view: impl Deref<Target = impl View>, multiplier: impl ToF32) -> &Self {
+    pub fn relative_height(
+        &self,
+        view: impl Deref<Target = impl View + ?Sized>,
+        multiplier: impl ToF32,
+    ) -> &Self {
         self.relative(Anchor::Height, view, multiplier)
     }
 
     pub fn relative_size(
         &self,
-        view: impl Deref<Target = impl View> + Copy,
+        view: impl Deref<Target = impl View + ?Sized> + Copy,
         multiplier: impl ToF32,
     ) -> &Self {
         self.relative(Anchor::Width, view, multiplier)
@@ -87,7 +96,7 @@ impl Placer {
     pub fn same<const S: usize>(
         &self,
         anchors: [Anchor; S],
-        view: impl Deref<Target = impl View> + Copy,
+        view: impl Deref<Target = impl View + ?Sized> + Copy,
     ) -> &Self {
         for anchor in anchors {
             let rule = LayoutRule::same(anchor, view.weak_view());
@@ -278,6 +287,7 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     pub fn max_width(&self, w: impl ToF32) -> &Self {
         self.rules().push(LayoutRule::make(Anchor::MaxWidth, w));
@@ -300,6 +310,7 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     pub fn anchor(
         &self,
@@ -338,6 +349,7 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     pub fn dump_rules(&self) {
         let rules = format!("{:?}", self.get_rules());
@@ -346,32 +358,41 @@ impl Placer {
     }
 }
 
+#[ui_proc::design_calls]
 impl Placer {
-    pub fn above(&self, view: impl Deref<Target = impl View> + Copy, offset: impl ToF32) -> &Self {
+    pub fn above(&self, view: impl Deref<Target = impl View + ?Sized> + Copy, offset: impl ToF32) -> &Self {
         self.same([Anchor::Width, Anchor::Height, Anchor::X], view)
             .anchor(Anchor::Bot, view, offset)
     }
 
-    pub fn below(&self, view: impl Deref<Target = impl View> + Copy, offset: impl ToF32) -> &Self {
+    pub fn below(&self, view: impl Deref<Target = impl View + ?Sized> + Copy, offset: impl ToF32) -> &Self {
         self.same([Anchor::Width, Anchor::Height, Anchor::X], view)
             .anchor(Anchor::Top, view, offset)
     }
 
-    pub fn at_right(&self, view: impl Deref<Target = impl View> + Copy, offset: impl ToF32) -> &Self {
+    pub fn at_right(
+        &self,
+        view: impl Deref<Target = impl View + ?Sized> + Copy,
+        offset: impl ToF32,
+    ) -> &Self {
         self.same([Anchor::Width, Anchor::Height, Anchor::CenterY], view)
             .anchor(Anchor::Left, view, offset)
     }
 
     pub fn between(
         &self,
-        view_a: impl Deref<Target = impl View> + Copy,
-        view_b: impl Deref<Target = impl View> + Copy,
+        view_a: impl Deref<Target = impl View + ?Sized> + Copy,
+        view_b: impl Deref<Target = impl View + ?Sized> + Copy,
     ) -> &Self {
         self.rules().push(LayoutRule::between(view_a.weak_view(), view_b.weak_view()));
         self
     }
 
-    pub fn between_super(&self, view: impl Deref<Target = impl View> + Copy, anchor: Anchor) -> &Self {
+    pub fn between_super(
+        &self,
+        view: impl Deref<Target = impl View + ?Sized> + Copy,
+        anchor: Anchor,
+    ) -> &Self {
         self.rules().push(LayoutRule::between_super(view.weak_view(), anchor));
         self
     }

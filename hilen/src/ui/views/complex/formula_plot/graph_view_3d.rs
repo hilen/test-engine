@@ -30,6 +30,7 @@ const MAX_PIXELS: f32 = 16384.0;
 /// picture for a name it already holds.
 static STILLS: AtomicU64 = AtomicU64::new(0);
 
+#[ui_proc::design_calls]
 impl GraphView {
     /// A new view every time: one made before may have lost its scene to
     /// another view that started the 1 scene of the app.

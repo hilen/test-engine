@@ -38,6 +38,7 @@ impl Setup for DrawerBar {
     }
 }
 
+#[ui_proc::design_calls]
 impl DrawerBar {
     pub(super) fn set_title(self: Weak<Self>, title: &str) {
         self.title.set_text(title);

@@ -32,6 +32,7 @@ impl ViewCallbacks for DrawingView {
     }
 }
 
+#[ui_proc::design_calls]
 impl DrawingView {
     pub(crate) fn paths(&self) -> &[PathData] {
         &self.paths

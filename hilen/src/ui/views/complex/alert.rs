@@ -36,6 +36,7 @@ pub struct Alert {
     ok_button: Button,
 }
 
+#[ui_proc::design_calls]
 impl Alert {
     pub fn with_label(label_setup: impl FnOnce(Weak<Label>) + Send + 'static) -> DummyAlert {
         LABEL_SETUP.lock().replace(Box::new(label_setup));

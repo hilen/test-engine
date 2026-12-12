@@ -7,6 +7,7 @@ mod camera;
 pub mod code_editor;
 pub mod complex;
 pub mod containers;
+mod design;
 pub mod file_browser;
 pub mod helpers;
 pub mod images;

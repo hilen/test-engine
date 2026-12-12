@@ -50,6 +50,7 @@ pub struct LineChart {
     plot: DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl LineChart {
     /// Adds a line through `points`, sorted by x, 2 points wide.
     pub fn add_line(&self, points: impl IntoIterator<Item = (f64, f64)>, color: impl Into<UIColor>) -> &Self {

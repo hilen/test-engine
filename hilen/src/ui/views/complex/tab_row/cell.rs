@@ -56,6 +56,7 @@ impl Setup for TabCell {
     }
 }
 
+#[ui_proc::design_calls]
 impl TabCell {
     /// The width of the whole title in the font of the row.
     pub(super) fn title_width(&self) -> f32 {

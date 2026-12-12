@@ -35,6 +35,7 @@ pub struct RingSpinner {
     drawing: DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl RingSpinner {
     /// Not `set_color`, which is the `ViewData` background setter.
     pub fn set_ring_color(&self, color: impl Into<UIColor>) -> &Self {

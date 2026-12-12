@@ -29,6 +29,7 @@ static LINE_CLIP: MainLock<String> = MainLock::new();
 /// What Ctrl K cut last on a Mac, Ctrl Y puts it back.
 static KILLED: MainLock<String> = MainLock::new();
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     pub(super) fn setup_touch(self: Weak<Self>) {
         self.enable_touch();

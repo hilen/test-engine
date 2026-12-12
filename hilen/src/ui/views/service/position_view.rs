@@ -21,6 +21,7 @@ pub struct PositionView {
     label: Label,
 }
 
+#[ui_proc::design_calls]
 impl PositionView {
     pub fn update_label(&mut self) {
         self.position = (self.frame().origin.x, self.frame().origin.y).into();

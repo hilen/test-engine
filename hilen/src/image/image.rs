@@ -215,8 +215,11 @@ impl Image {
     }
 
     pub(crate) fn from_file_data(data: &[u8], name: &str) -> Weak<Image> {
+        Self::try_from_file_data(data, name).expect("Failed to load image from data")
+    }
+
+    pub(crate) fn try_from_file_data(data: &[u8], name: &str) -> Result<Weak<Image>> {
         Image::store_with_name(name, || Self::load_to_wgpu(name, data))
-            .expect("Failed to load image from data")
     }
 
     pub fn is_monochrome(&self) -> bool {

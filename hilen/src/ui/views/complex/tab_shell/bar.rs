@@ -45,6 +45,7 @@ impl Setup for TabBar {
     }
 }
 
+#[ui_proc::design_calls]
 impl TabBar {
     pub(super) fn set_tabs(mut self: Weak<Self>, tabs: Vec<Tab>) {
         for mut item in self.items.drain(..) {
@@ -121,6 +122,7 @@ impl ViewCallbacks for TabItem {
     }
 }
 
+#[ui_proc::design_calls]
 impl TabItem {
     fn show(mut self: Weak<Self>, index: usize, tab: Tab, colors: TabColors) {
         self.index = index;

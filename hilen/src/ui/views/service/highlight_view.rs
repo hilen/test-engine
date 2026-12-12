@@ -34,6 +34,7 @@ impl Setup for HighlightView {
     }
 }
 
+#[ui_proc::design_calls]
 impl HighlightView {
     pub fn set(&mut self, pos: impl Into<Point>, expected: Color, actual: Color) {
         self.set_size(150, 150);

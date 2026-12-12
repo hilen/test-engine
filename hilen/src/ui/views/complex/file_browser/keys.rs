@@ -10,6 +10,7 @@ const TYPE_AHEAD_MS: f64 = 1000.0;
 
 /// The keyboard of the browser. It has the keys after a press on its
 /// list, and gives them back on a press anywhere else.
+#[ui_proc::design_calls]
 impl FileBrowser {
     /// The arrow keys and Enter go to the list from now on, the key
     /// focus ring stays out of them.

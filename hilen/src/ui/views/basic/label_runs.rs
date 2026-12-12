@@ -95,6 +95,7 @@ pub(crate) struct StyleRun {
     pub style: RunStyle,
 }
 
+#[ui_proc::design_calls]
 impl Label {
     /// Draws byte ranges of the text in their own font, underlined, struck
     /// through, or any mix of the 3, the rest keeps the label's font. The line

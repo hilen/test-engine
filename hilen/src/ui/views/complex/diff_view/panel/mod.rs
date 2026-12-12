@@ -288,6 +288,7 @@ impl Setup for DiffPanel {
     }
 }
 
+#[ui_proc::design_calls]
 impl DiffPanel {
     /// Hands the panel to the app it lives in. Call it once, before the
     /// first `show`.

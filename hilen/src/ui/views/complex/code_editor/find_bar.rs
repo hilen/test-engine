@@ -98,6 +98,7 @@ impl ViewCallbacks for BarButton {
     }
 }
 
+#[ui_proc::design_calls]
 impl BarButton {
     fn set_title(self: Weak<Self>, title: &str) {
         self.label.set_text(title);
@@ -207,6 +208,7 @@ impl Setup for FindBar {
     }
 }
 
+#[ui_proc::design_calls]
 impl FindBar {
     /// The height of the bar, 1 row or 2 with the replace row.
     pub(super) fn bar_height(&self) -> f32 {

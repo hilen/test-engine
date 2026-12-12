@@ -28,6 +28,7 @@ pub(crate) struct TextShadow {
     pub blur:   f32,
 }
 
+#[ui_proc::design_calls]
 impl Label {
     /// A multiline label shows at most this many lines, and when the text
     /// needs more the last one ends in an ellipsis, the CSS `line-clamp`.

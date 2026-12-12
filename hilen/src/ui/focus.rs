@@ -634,6 +634,7 @@ impl Focus {
     }
 }
 
+#[ui_proc::design_calls]
 pub trait ViewFocus {
     /// Off keeps the ring away from a view that takes touches, a backdrop
     /// that covers the screen for one.

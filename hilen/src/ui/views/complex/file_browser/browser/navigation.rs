@@ -9,6 +9,7 @@ use crate::{
     ui::view::DoubleTap,
 };
 
+#[ui_proc::design_calls]
 impl FileBrowser {
     /// Opens a folder and adds it to the history.
     pub fn open(mut self: Weak<Self>, path: FilePath) {

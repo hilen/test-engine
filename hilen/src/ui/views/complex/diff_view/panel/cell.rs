@@ -135,6 +135,7 @@ impl Setup for DiffLineCell {
     }
 }
 
+#[ui_proc::design_calls]
 impl DiffLineCell {
     pub(super) fn set_row(
         mut self: Weak<Self>,

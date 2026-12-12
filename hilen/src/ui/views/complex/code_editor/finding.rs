@@ -11,6 +11,7 @@ use crate::{
     ui::{ViewData, ViewSubviews},
 };
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// The places of `query` in the text, the start and the end of each,
     /// in the order of the text. A match never goes over a line break, an
@@ -83,6 +84,7 @@ impl CodeEditor {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Makes the bar after the touch of the editor is on, see `FindBar`.
     pub(super) fn setup_find(mut self: Weak<Self>) {

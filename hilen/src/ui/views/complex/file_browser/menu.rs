@@ -10,6 +10,7 @@ use crate::{
 
 /// The right click menu of the browser, and the changes it offers when
 /// the source can write.
+#[ui_proc::design_calls]
 impl FileBrowser {
     /// A right click or a long press, on the row `index` or on the empty
     /// area. A click on a row that is not picked picks only that row.

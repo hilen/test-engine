@@ -48,6 +48,7 @@ pub struct VideoView {
     image_view: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl VideoView {
     /// Opens a file path or an http or https url and shows its first frame.
     /// Replaces whatever was playing. A `VideoSource` carries request headers
@@ -300,6 +301,7 @@ impl VideoView {
 }
 
 #[cfg(wasm)]
+#[ui_proc::design_calls]
 impl VideoView {
     /// The element follows the view, and goes when the view is hidden or
     /// scrolled away.

@@ -149,6 +149,7 @@ impl Setup for CodeLine {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeLine {
     pub(super) fn show(mut self: Weak<Self>, look: &LineLook, columns: &Columns, style: &CodeEditorStyle) {
         let height = columns.row_height;

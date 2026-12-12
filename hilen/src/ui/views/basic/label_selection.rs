@@ -76,6 +76,7 @@ impl Cut {
     }
 }
 
+#[ui_proc::design_calls]
 impl Label {
     /// The text of this label can be selected with the mouse and copied,
     /// like the text of a text editor. Off by default. A drag selects, a

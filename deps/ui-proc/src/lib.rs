@@ -1,6 +1,7 @@
 mod all_views;
 mod async_link_button;
 mod cast_cell;
+mod design_calls;
 mod launch_app;
 mod view;
 
@@ -8,7 +9,7 @@ use proc_macro::TokenStream;
 
 use crate::{
     all_views::all_views_impl, async_link_button::async_link_button_impl, cast_cell::cast_cell_impl,
-    launch_app::launch_app_impl, view::view_impl,
+    design_calls::design_calls_impl, launch_app::launch_app_impl, view::view_impl,
 };
 
 /// Turns a struct into a view, and registers it as a UI test if it implements
@@ -16,6 +17,14 @@ use crate::{
 #[proc_macro_attribute]
 pub fn view(attr: TokenStream, stream: TokenStream) -> TokenStream {
     view_impl(attr, stream)
+}
+
+/// Lets the reader of designs call the public methods of an impl block or
+/// a trait of views by name. With the `design` feature off it changes
+/// nothing.
+#[proc_macro_attribute]
+pub fn design_calls(attr: TokenStream, stream: TokenStream) -> TokenStream {
+    design_calls_impl(attr, stream)
 }
 
 #[proc_macro]

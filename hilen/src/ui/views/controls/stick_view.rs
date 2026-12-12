@@ -17,6 +17,7 @@ pub struct StickView {
     direction_stick: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl StickView {
     /// The picture of the ring and the picture of the knob, in place of the
     /// gray ones. The ring picture fills the view, the knob picture half of

@@ -99,6 +99,7 @@ impl Setup for LogCell {
     }
 }
 
+#[ui_proc::design_calls]
 impl LogCell {
     pub(super) fn show(self: Weak<Self>, line: &LogLine, columns: &Columns, height: f32, style: &LogStyle) {
         let prefix = parse(&line.prefix);

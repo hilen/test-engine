@@ -234,6 +234,7 @@ impl Setup for ImageViewer {
     }
 }
 
+#[ui_proc::design_calls]
 impl ImageViewer {
     /// The page that shows, from 0.
     pub fn page_index(&self) -> usize {

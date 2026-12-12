@@ -53,6 +53,7 @@ impl Setup for ImageDiff {
     }
 }
 
+#[ui_proc::design_calls]
 impl ImageDiff {
     pub fn set_blobs(mut self: Weak<Self>, old: Option<&Blob>, new: Option<&Blob>) {
         self.has_old = Self::load_into(self.before, old);

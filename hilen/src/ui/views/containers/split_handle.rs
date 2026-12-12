@@ -90,6 +90,7 @@ impl Setup for SplitHandle {
     }
 }
 
+#[ui_proc::design_calls]
 impl SplitHandle {
     /// The line lies flat and the drag goes up and down.
     pub(crate) fn lay_flat(mut self: Weak<Self>) {

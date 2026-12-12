@@ -74,6 +74,7 @@ impl IconRoom {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Shows an icon in the gutter of `line`, right of its number, as a
     /// button: it has a ground under the pointer and `gutter_icon_pressed`

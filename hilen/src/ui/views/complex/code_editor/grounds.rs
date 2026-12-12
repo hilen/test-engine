@@ -14,6 +14,7 @@ pub(super) struct LineGrounds {
     in_gutter: bool,
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Lights the lines of `lines` with the highlight color, like the
     /// lines of a part picked in a 3D view. `None` lights none.

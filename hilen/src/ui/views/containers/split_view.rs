@@ -60,6 +60,7 @@ impl Setup for SplitView {
     }
 }
 
+#[ui_proc::design_calls]
 impl SplitView {
     pub fn left_width(&self) -> f32 {
         self.left_width

@@ -15,6 +15,10 @@ proc-macro = true
 # `hilen/ui-tests`, never directly. Off means no ctor is generated at
 # all, in any crate, so a shipped app carries nothing.
 ui-tests = []
+# Makes `view` and `design_calls` emit the ctors that register views, their
+# calls and their events for the reader of designs. Enabled through
+# `hilen/design`, never directly.
+design = []
 
 [dependencies]
 parking_lot = { workspace = true }

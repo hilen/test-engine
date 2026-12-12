@@ -36,6 +36,7 @@ pub(super) struct NamePrompt {
     pub(super) confirm: Button,
 }
 
+#[ui_proc::design_calls]
 impl NamePrompt {
     fn answer(self: Weak<Self>) {
         let name = self.field.text().trim().to_string();

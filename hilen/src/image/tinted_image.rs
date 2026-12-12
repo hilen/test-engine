@@ -19,7 +19,8 @@ pub struct Tinted {
 
 /// The browser has no filesystem to reread an SVG from, so the raw
 /// bytes of every downloaded SVG stay in memory for tinting.
-#[cfg(wasm)]
+/// The bytes of SVG files that have no file on disk: every SVG of a
+/// browser build, and the files of a design on every platform.
 pub(crate) mod svg_sources {
     use std::collections::BTreeMap;
 
@@ -27,6 +28,7 @@ pub(crate) mod svg_sources {
 
     static SOURCES: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
 
+    #[cfg(any(wasm, feature = "design"))]
     pub(crate) fn store(name: &str, data: &[u8]) {
         if std::path::Path::new(name)
             .extension()
@@ -43,6 +45,9 @@ pub(crate) mod svg_sources {
 
 #[cfg(not_wasm)]
 fn svg_data(name: &str) -> Option<Vec<u8>> {
+    if let Some(data) = svg_sources::get(name) {
+        return Some(data);
+    }
     let path = Image::full_path(name);
 
     // Through the filesystem layer, not std::fs. Android assets live inside

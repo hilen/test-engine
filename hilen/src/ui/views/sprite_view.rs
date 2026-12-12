@@ -47,6 +47,7 @@ impl ViewCallbacks for SpriteView {
     }
 }
 
+#[ui_proc::design_calls]
 impl SpriteView {
     pub fn set_sprite(&self, sprite: Weak<dyn Sprite>) {
         let mut this = weak_from_ref(self);

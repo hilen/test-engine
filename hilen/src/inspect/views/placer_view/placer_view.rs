@@ -26,6 +26,7 @@ impl Setup for PlacerView {
     }
 }
 
+#[ui_proc::design_calls]
 impl PlacerView {
     pub fn set_view(mut self: Weak<Self>, view: Weak<ViewRepr>) {
         self.view = view;

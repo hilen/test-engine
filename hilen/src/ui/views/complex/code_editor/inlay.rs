@@ -228,6 +228,7 @@ impl<'a> Shown<'a> {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// Shows texts inside `line` that are no part of the file, like the
     /// type of a name, in the `inlay` colors of the style. They take the

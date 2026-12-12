@@ -11,6 +11,7 @@ use crate::{
 
 pub(crate) const NO_TOUCH_ID: usize = 0;
 
+#[ui_proc::design_calls]
 pub trait ViewTouch {
     fn is_selected(&self) -> bool;
     /// Makes this view the selected one, the way a press on it does:

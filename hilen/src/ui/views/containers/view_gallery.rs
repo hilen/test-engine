@@ -39,6 +39,7 @@ pub struct ViewGallery {
     next:       Weak<Button>,
 }
 
+#[ui_proc::design_calls]
 impl ViewGallery {
     pub fn build() -> GalleryBuilder {
         GalleryBuilder::default()

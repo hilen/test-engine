@@ -89,6 +89,7 @@ impl Setup for WindowButtons {
     }
 }
 
+#[ui_proc::design_calls]
 impl WindowButtons {
     /// 3 buttons as wide as the caption buttons of Windows, 46 points each.
     pub const WIDTH: f32 = 138.0;

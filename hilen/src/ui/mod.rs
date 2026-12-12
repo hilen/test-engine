@@ -62,6 +62,8 @@ mod views;
 pub(crate) mod width_class;
 mod with_header;
 
+#[cfg(feature = "design")]
+pub mod design;
 pub mod mobile;
 pub(crate) mod serde;
 pub(crate) mod ui_dispatch;
@@ -72,6 +74,8 @@ pub use ui_proc::*;
 
 #[cfg(feature = "code-colors")]
 pub use self::code_highlighter::{CodeHighlighter, CodeRuns};
+#[cfg(feature = "design")]
+pub use self::design::{DesignError, add_design_file, build_design, design_files};
 #[cfg(feature = "gpu")]
 pub use self::ui_drawer::{DrawsItself, UIDrawer};
 pub use self::{

@@ -35,6 +35,7 @@ impl MarkLook<'_> {
     }
 }
 
+#[ui_proc::design_calls]
 impl CodeEditor {
     /// The message of the mark on `line` in the lines it shows in. A
     /// message that fits in 1 row after the code stands there. Any other

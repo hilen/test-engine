@@ -71,6 +71,7 @@ impl Setup for PageHolder {
     fn setup(self: Weak<Self>) {}
 }
 
+#[ui_proc::design_calls]
 impl PageHolder {
     fn set_covered(mut self: Weak<Self>, covered: bool) {
         self.covered = covered;
@@ -144,6 +145,7 @@ enum Phase {
 static STACKS: WindowLock<Vec<Weak<NavigationView>>> = WindowLock::new();
 static PHASE: WindowLock<Phase> = WindowLock::new();
 
+#[ui_proc::design_calls]
 impl NavigationView {
     pub fn with_view(first_view: Own<dyn View>) -> Own<Self> {
         Self {
@@ -164,6 +166,7 @@ impl Setup for NavigationView {
     }
 }
 
+#[ui_proc::design_calls]
 impl NavigationView {
     pub fn push(self: Weak<Self>, view: Own<dyn View>) {
         assert_main_thread();
@@ -328,6 +331,7 @@ impl NavigationView {
 /// so on a phone and a tablet. The browser and a TV keep the back button and
 /// Escape. The innermost stack under the finger takes it, and only a stack in
 /// the top touch layer, so not one under an open modal.
+#[ui_proc::design_calls]
 impl NavigationView {
     /// A new test, or a new screen set while a swipe ran.
     pub(crate) fn reset_swipe() {

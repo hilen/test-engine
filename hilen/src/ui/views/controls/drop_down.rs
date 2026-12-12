@@ -172,6 +172,7 @@ pub struct DropDown {
     panel:    DropPanel,
 }
 
+#[ui_proc::design_calls]
 impl DropDown {
     pub fn set_data_source(mut self: Weak<Self>, data: Weak<dyn DropDownData>) -> Weak<Self> {
         self.data = data;
@@ -636,6 +637,7 @@ impl ViewCallbacks for DropPanel {
     }
 }
 
+#[ui_proc::design_calls]
 impl DropPanel {
     /// Puts the panel under or over the box, in the points of the view it
     /// sits in.
@@ -662,6 +664,7 @@ struct DropDownRow {
     check: DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl DropDownRow {
     fn setup_row(
         mut self: Weak<Self>,

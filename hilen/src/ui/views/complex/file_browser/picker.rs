@@ -89,6 +89,7 @@ pub struct FilePicker {
     browser: FileBrowser,
 }
 
+#[ui_proc::design_calls]
 impl FilePicker {
     /// Opens the dialog and returns it. Call it on the main thread, the
     /// callback runs there too.

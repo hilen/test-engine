@@ -199,6 +199,7 @@ os_info = { version = "3", default-features = false }
 parking_lot = "0.12"
 pollster = "1.0"
 pretty_assertions = "1.4"
+proc-macro2 = "1.0"
 pulldown-cmark = { version = "0.13", default-features = false }
 qrcode = { version = "0.14", default-features = false }
 quote = "1.0"

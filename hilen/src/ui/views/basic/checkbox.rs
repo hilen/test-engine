@@ -48,6 +48,7 @@ pub struct CheckBox {
     check: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl CheckBox {
     pub fn on(&self) -> bool {
         self.on
@@ -113,6 +114,7 @@ impl CheckBox {
     }
 }
 
+#[ui_proc::design_calls]
 impl CheckBox {
     fn refresh(&self) {
         let (fill, border, mark) = if self.disabled {

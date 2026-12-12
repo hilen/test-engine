@@ -20,6 +20,7 @@ pub(super) struct ViewerButton {
     icon: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl ViewerButton {
     pub(super) fn set_icon(&self, icon: Weak<Image>) {
         self.icon.set_image(icon);

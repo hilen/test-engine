@@ -67,6 +67,7 @@ impl Setup for NumberView {
     }
 }
 
+#[ui_proc::design_calls]
 impl NumberView {
     /// Thin Lucide chevrons in place of the filled arrows, for a stepper
     /// that sits in a styled box. Opt in, the filled arrows stay the
@@ -98,6 +99,7 @@ impl NumberView {
     }
 }
 
+#[ui_proc::design_calls]
 impl NumberView {
     pub fn set_labels(&self, up: impl ToLabel, down: impl ToLabel) -> &Self {
         let this = weak_from_ref(self);
@@ -111,6 +113,7 @@ impl NumberView {
     }
 }
 
+#[ui_proc::design_calls]
 impl NumberView {
     pub fn value(&self) -> f32 {
         self.value
@@ -203,6 +206,7 @@ impl NumberView {
     }
 }
 
+#[ui_proc::design_calls]
 impl NumberView {
     pub fn text_color(&self) -> &Color {
         self.up.text_color()

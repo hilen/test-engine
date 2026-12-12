@@ -40,6 +40,7 @@ pub struct Placer {
     pub(crate) custom: RefCell<Option<Arc<Mutex<dyn FnMut(&mut Rect) + Send>>>>,
 }
 
+#[ui_proc::design_calls]
 impl Placer {
     pub(crate) fn empty() -> Self {
         Self {

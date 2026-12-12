@@ -38,6 +38,7 @@ pub struct Chips {
     pub changed: Event<Vec<usize>>,
 }
 
+#[ui_proc::design_calls]
 impl Chips {
     pub fn set_pick(&self, pick: ChipPick) -> &Self {
         weak_from_ref(self).pick = pick;

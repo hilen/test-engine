@@ -265,6 +265,7 @@ pub struct MenuItemView {
     label: Label,
 }
 
+#[ui_proc::design_calls]
 impl MenuItemView {
     pub fn title(&self) -> &str {
         self.label.text()
@@ -476,6 +477,7 @@ pub struct ContextMenu {
     arrow:      Weak<DrawingView>,
 }
 
+#[ui_proc::design_calls]
 impl ContextMenu {
     /// Opens at the last known cursor or touch position.
     pub fn show_at_cursor(items: Vec<MenuItem>) -> Weak<Self> {

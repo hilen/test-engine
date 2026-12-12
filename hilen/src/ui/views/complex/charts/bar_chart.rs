@@ -39,6 +39,7 @@ pub struct BarChart {
     color:      Option<UIColor>,
 }
 
+#[ui_proc::design_calls]
 impl BarChart {
     /// Replaces the rows: a name, a value and the text shown for the value.
     pub fn set_bars(&self, bars: impl IntoIterator<Item = (impl ToString, f64, impl ToString)>) -> &Self {

@@ -70,6 +70,7 @@ impl Setup for VSplitView {
     }
 }
 
+#[ui_proc::design_calls]
 impl VSplitView {
     /// The height the bottom panel wants. A view too short for it shows
     /// less and keeps this for when it grows.

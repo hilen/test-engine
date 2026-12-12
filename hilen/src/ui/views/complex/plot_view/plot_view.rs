@@ -83,6 +83,7 @@ pub struct PlotView {
     drawing:    DrawingView,
 }
 
+#[ui_proc::design_calls]
 impl PlotView {
     /// Adds a curve of `y = function(x)`. A value that is not finite,
     /// like `ln(x)` below 0, leaves a gap.

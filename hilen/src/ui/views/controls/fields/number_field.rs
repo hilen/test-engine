@@ -38,6 +38,7 @@ pub struct NumberField {
     plus:  ToolButton,
 }
 
+#[ui_proc::design_calls]
 impl NumberField {
     pub fn value(&self) -> f64 {
         self.value

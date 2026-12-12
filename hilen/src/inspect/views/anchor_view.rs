@@ -13,6 +13,7 @@ pub struct AnchorView {
     anchor: Anchor,
 }
 
+#[ui_proc::design_calls]
 impl AnchorView {
     pub fn anchor(&self) -> Anchor {
         self.anchor
@@ -39,6 +40,7 @@ enum Edge {
     Right,
 }
 
+#[ui_proc::design_calls]
 impl AnchorView {
     fn update_anchor(self: Weak<Self>) {
         self.remove_all_subviews();

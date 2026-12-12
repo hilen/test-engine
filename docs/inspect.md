@@ -55,7 +55,7 @@ Two clients exist:
   `unknown field 'fit_text'` from any command means the installed CLI is older than the
   app's protocol, reinstall and retry. Commands: `apps`, `windows`,
   `tree`, `view`, `find`, `wait`, `ui`, `screenshot`, `tap`, `hover`, `keys`, `hold`, `drag`, `scroll`, `scroll-to`,
-  `resize`, `record`, `record-start`, `record-stop`, `frames`, `pause`, `step`, `resume`, `tray`, `edit-rule`, `set-text`, `set-color`, `set-scale`,
+  `resize`, `record`, `record-start`, `record-stop`, `frames`, `pause`, `step`, `resume`, `tray`, `edit-rule`, `set-text`, `set-color`, `set-scale`, `load-ui`,
   `edits`, `play-sound`, `run-tests`, `build-time`, `quit`, `dev-login`, `app`, `devices`, `web-bridge`, and `hot-status` and `hot-send`
   for the loader on a device, see [hot-reload.md](hot-reload.md). The last discovery is cached in the temp dir, so repeat calls
   connect instantly and fall back to a fresh mDNS browse when the cached address is dead.
@@ -338,6 +338,10 @@ Lives in `hilen/src/inspect/protocol/`. Length-prefixed JSON frames over TCP
   view. Offset applies to Side and Anchor rules and edits the ratio of Relative rules.
 - `SetText { view_id, text }` — sets the text of a live `Label`, `Button` or `TextField`.
 - `SetColor { view_id, color }` — sets the background color of a live view.
+- `LoadDesign { source, files }` builds the views of a design over the whole window, with
+  the files it names, their bytes as base64, see [design.md](design.md). An app built
+  without the `design` feature answers with an error.
+- `CloseDesign` removes the design that `LoadDesign` put over the app.
 - `Screenshot` — returns the current frame as base64 PNG. Works headless too. An idle app renders a frame for it on demand, and an occluded or hidden window answers from the offscreen scene path, so the command never waits for the window to become visible.
 - `Record { frames, input, wait_ms }` — arms a record, plays `input` when there is one,
   a `Tap`, `Keys`, `Hover`, `Scroll` or `Drag`, and replies with `Frames`, every frame

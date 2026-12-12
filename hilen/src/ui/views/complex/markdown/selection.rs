@@ -9,6 +9,7 @@ use crate::{
     ui::{Label, MarkdownView, ViewTouch, text_selection::Lead},
 };
 
+#[ui_proc::design_calls]
 impl MarkdownView {
     /// The text of this view can be selected with the mouse and copied,
     /// like the text of a text editor. Off by default. One selection goes

@@ -5,6 +5,7 @@ use super::TextField;
 use crate::ui::{UIManager, ViewSubviews};
 use crate::{deps::refs::weak_from_ref, ui::NamedKey};
 
+#[ui_proc::design_calls]
 impl TextField {
     /// The owner of the field takes these keys for itself. While the field
     /// is edited, a press of one of them fires `key_taken` and nothing

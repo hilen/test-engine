@@ -89,6 +89,7 @@ impl Setup for TabShell {
     }
 }
 
+#[ui_proc::design_calls]
 impl TabShell {
     /// The tabs and the builder of their pages. No page is open after it,
     /// `select` opens the first one.

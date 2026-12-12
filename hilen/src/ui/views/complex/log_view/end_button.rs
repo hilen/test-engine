@@ -18,6 +18,7 @@ pub(super) struct LogEndButton {
     icon: ImageView,
 }
 
+#[ui_proc::design_calls]
 impl LogEndButton {
     pub(super) fn set_look(mut self: Weak<Self>, background: UIColor, icon: UIColor) {
         self.set_color(background);

@@ -80,6 +80,7 @@ impl Setup for DeclaredLoop {
     }
 }
 
+#[ui_proc::design_calls]
 impl DeclaredLoop {
     /// Every loop from phase 0 at the time of this frame.
     fn start_loops(mut self: Weak<Self>) {

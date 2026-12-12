@@ -37,6 +37,7 @@ const SECRET_COPY_STAYS: Duration = Duration::from_secs(60);
 // which borrows it. Nothing here copies it to read it, a copy of a secure
 // field would be freed with the password still in it. An edit builds the
 // new text with `joined`, in one buffer that wipes itself.
+#[ui_proc::design_calls]
 impl TextField {
     /// A byte index into the entered text as a byte index into the
     /// displayed text. The two differ only in a secure field, where every

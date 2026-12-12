@@ -26,6 +26,7 @@ pub(super) struct Crumb {
     title: Label,
 }
 
+#[ui_proc::design_calls]
 impl Crumb {
     fn fill(mut self: Weak<Self>, title: &str, depth: usize, current: bool) -> f32 {
         self.depth = depth;
@@ -81,6 +82,7 @@ pub(super) struct PathBar {
     field: TextField,
 }
 
+#[ui_proc::design_calls]
 impl PathBar {
     pub(super) fn set_path(mut self: Weak<Self>, parts: Vec<String>, text: String) {
         self.parts = parts;

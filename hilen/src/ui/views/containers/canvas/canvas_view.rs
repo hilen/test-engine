@@ -40,6 +40,7 @@ pub struct CanvasView {
     pub on_change: Event,
 }
 
+#[ui_proc::design_calls]
 impl CanvasView {
     /// How much bigger the subviews are drawn, 1 at the start.
     pub fn zoom(&self) -> f32 {

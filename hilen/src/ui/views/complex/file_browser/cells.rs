@@ -127,6 +127,7 @@ pub(super) struct ListCell {
     date: Label,
 }
 
+#[ui_proc::design_calls]
 impl ListCell {
     pub(super) fn fill(mut self: Weak<Self>, row: &Row, columns: Columns) {
         self.row = row.clone();
@@ -203,6 +204,7 @@ pub(super) struct GridCell {
     name: Label,
 }
 
+#[ui_proc::design_calls]
 impl GridCell {
     pub(super) fn fill(mut self: Weak<Self>, row: &Row) {
         self.row = row.clone();

@@ -37,6 +37,7 @@ pub struct Spinner {
     event:   OnceEvent,
 }
 
+#[ui_proc::design_calls]
 impl Spinner {
     fn current() -> MutexGuard<'static, Weak<Spinner>> {
         SPINNER.lock()
@@ -66,6 +67,7 @@ impl Setup for Spinner {
     }
 }
 
+#[ui_proc::design_calls]
 impl Spinner {
     /// The dots go round in a declared loop, see `LoopAnimation`, so on
     /// Apple systems a layer of the system turns them and the app draws no
@@ -118,6 +120,7 @@ impl ViewCallbacks for Spinner {
     }
 }
 
+#[ui_proc::design_calls]
 impl Spinner {
     pub fn lock() -> SpinnerLockGlobal {
         trace!("Lock spinner");

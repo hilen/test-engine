@@ -72,6 +72,7 @@ impl std::fmt::Debug for AccessibleNode {
 /// not in a text, like a button with only an icon, or a view of the app
 /// that takes taps. A view with a label and no role of its own is read as a
 /// button.
+#[ui_proc::design_calls]
 pub trait ViewAccessibility {
     fn set_accessibility_label(&self, label: impl ToString) -> &Self;
     fn accessibility_label(&self) -> Option<&str>;

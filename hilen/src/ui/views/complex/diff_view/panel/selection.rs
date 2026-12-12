@@ -18,6 +18,7 @@ use crate::{
 const MULTI_CLICK_MS: u128 = 400;
 const MULTI_CLICK_DISTANCE: f32 = 6.0;
 
+#[ui_proc::design_calls]
 impl DiffPanel {
     pub(super) fn sel_began(mut self: Weak<Self>, position: Point) {
         if position.y <= HEADER_H {

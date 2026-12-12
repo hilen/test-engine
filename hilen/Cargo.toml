@@ -85,6 +85,9 @@ diff-view = ["code-colors", "dep:filediff"]
 # graph needs `scene` too, without it `graphs` answers with an error for
 # one. See docs/formula-plot.md.
 plot = ["dep:exmex", "dep:num-complex"]
+# Views built while the app runs from the Rust lines of a design,
+# `build_design`. See docs/design.md.
+design = ["gpu", "ui-proc/design", "dep:proc-macro2", "dep:syn"]
 # Terrain from noise, `hilen::generate`.
 noise = ["dep:contour", "dep:noise"]
 # The Roboto files the engine brings, 1 feature per file, so an app with its
@@ -309,6 +312,8 @@ reflected = { workspace = true }
 
 level-proc = { workspace = true, optional = true }
 project-proc = { workspace = true }
+proc-macro2 = { workspace = true, optional = true, features = ["span-locations"] }
+syn = { workspace = true, optional = true }
 ui-proc = { workspace = true }
 unicode-linebreak = { workspace = true }
 unicode-width = { workspace = true }

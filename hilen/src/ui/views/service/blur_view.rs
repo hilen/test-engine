@@ -33,6 +33,7 @@ pub enum TailEdge {
     Bottom,
 }
 
+#[ui_proc::design_calls]
 impl BlurView {
     #[cfg(feature = "gpu")]
     pub(crate) fn blur_radius(&self) -> f32 {

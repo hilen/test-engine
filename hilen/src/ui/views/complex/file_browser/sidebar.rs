@@ -32,6 +32,7 @@ pub(super) struct PlaceRow {
     title: Label,
 }
 
+#[ui_proc::design_calls]
 impl PlaceRow {
     fn fill(mut self: Weak<Self>, place: FilePlace, picked: bool) {
         self.title.set_text(&place.title);
@@ -101,6 +102,7 @@ pub(super) struct Sidebar {
     title: Label,
 }
 
+#[ui_proc::design_calls]
 impl Sidebar {
     pub(super) fn set_places(mut self: Weak<Self>, places: Vec<FilePlace>) {
         self.places = places;

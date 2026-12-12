@@ -131,6 +131,7 @@ impl Setup for PageView {
     }
 }
 
+#[ui_proc::design_calls]
 impl PageView {
     pub fn set_source(mut self: Weak<Self>, source: Weak<dyn PageSource>) -> Weak<Self> {
         self.source = source;

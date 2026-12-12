@@ -8,6 +8,7 @@ use crate::{
     },
 };
 
+#[ui_proc::design_calls]
 pub trait ViewController {
     fn navigation(&self) -> Weak<NavigationView>;
     /// The way back of the pushed page this view is in, made by its

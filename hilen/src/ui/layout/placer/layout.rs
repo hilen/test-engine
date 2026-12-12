@@ -20,6 +20,7 @@ use crate::{
 
 type RMut<'a> = &'a mut Rect;
 
+#[ui_proc::design_calls]
 impl Placer {
     pub(crate) fn layout(&mut self) {
         if self.view.is_null() {

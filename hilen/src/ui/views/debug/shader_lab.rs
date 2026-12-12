@@ -85,6 +85,7 @@ struct Cell {
     color: Color,
 }
 
+#[ui_proc::design_calls]
 impl ShaderLab {
     /// How many rects every variant draws per frame. Raise it to turn the lab
     /// into a load test and read the fps report.

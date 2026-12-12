@@ -70,6 +70,7 @@ impl ViewCallbacks for ResizeGrip {
     }
 }
 
+#[ui_proc::design_calls]
 impl ResizeGrip {
     /// The window has no frame of the system and can change its size: an
     /// own title bar on Windows or Linux, not maximized, not in full

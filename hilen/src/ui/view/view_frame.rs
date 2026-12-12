@@ -23,6 +23,7 @@ pub(crate) fn depth_key(view: WeakView) -> (f32, f32) {
     (outer, own)
 }
 
+#[ui_proc::design_calls]
 pub trait ViewFrame {
     fn z_position(&self) -> f32;
     /// Starts a layer of its own at `z` over the whole window, smaller is

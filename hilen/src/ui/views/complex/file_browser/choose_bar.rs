@@ -26,6 +26,7 @@ pub(super) struct ChooseBar {
     pub(super) choose: Button,
 }
 
+#[ui_proc::design_calls]
 impl ChooseBar {
     /// The text of what Choose would give, empty while there is nothing,
     /// and Choose is off then.
