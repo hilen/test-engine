@@ -72,7 +72,10 @@ pops a pushed `NavigationView` screen. A screen an app swaps in with
 `UIManager::set_view` binds Escape itself. While a modal, a menu or another touch layer
 is open, a key binding answers only when its view is inside the top layer or holds it,
 `TouchStack::key_reaches`, so the Escape of a screen does not leave it under an open
-alert. `key_reaches` is public, an app holds an input that is no key to the same rule.
+alert. A view in a page that a later page of its `NavigationView` covers is silent too,
+`NavigationView::covers`, so a page under a pushed one keeps none of its keys, the test
+is `Navigation covered keys`.
+`key_reaches` is public, an app holds an input that is no key to the same rule.
 The Back, Forward and middle buttons of a mouse press no view, `Input::process_touch_event`
 stops them after `UIEvents::touch_began`, so Back over a button does not tap it. An app
 that goes back on `MouseButton::Back` hears it there and asks `key_reaches` first, the

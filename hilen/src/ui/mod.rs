@@ -16,6 +16,8 @@ mod layout;
 pub(crate) mod loops;
 mod modal_view;
 #[cfg(feature = "ui-tests")]
+mod navigation_covered_keys_test;
+#[cfg(feature = "ui-tests")]
 mod navigation_events_test;
 // A browser has no swipe from the edge, see `NavigationView::stack_at`.
 mod drag_drop;

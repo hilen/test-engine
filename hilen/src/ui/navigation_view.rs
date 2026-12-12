@@ -6,7 +6,7 @@ use ui_proc::view;
 use crate::{
     deps::{
         hreads::assert_main_thread,
-        refs::{Own, Weak},
+        refs::{Own, RawPointer, Weak},
     },
     gm::{
         Animation,
@@ -17,6 +17,7 @@ use crate::{
         MouseButton, NamedKey, Setup, Touch, TouchLock, TouchStack, UIAnimation, UIManager, View, ViewData,
         ViewTouch, WeakView,
         input::TouchEvent,
+        touch_stack::find_view,
         view::{ViewFrame, ViewSubviews},
     },
     window::slots::WindowLock,
@@ -196,6 +197,19 @@ impl NavigationView {
         log::info!("pop {}", to_pop.page().label());
         self.below().show(true);
         self.drop_top(to_pop);
+    }
+
+    /// Whether `view` is in a page that a later page of its stack covers.
+    /// The keys of such a page are silent, see `TouchStack::key_reaches`.
+    pub(crate) fn covers(view: RawPointer) -> bool {
+        let stacks = STACKS.get_mut().clone();
+        stacks.into_iter().filter(Weak::is_ok).any(|nav| {
+            let pages = nav.subviews();
+            let covered = pages.len().saturating_sub(1);
+            pages[..covered]
+                .iter()
+                .any(|holder| find_view(holder.weak_view(), view).is_some())
+        })
     }
 
     /// A press goes to the views in the order they were added, the last one
@@ -383,10 +397,15 @@ impl NavigationView {
         {
             return None;
         }
-        let stacks = STACKS.get_mut();
-        stacks.retain(Weak::is_ok);
+        // `key_reaches` reads the stacks too, so the list is not held
+        // while it runs.
+        let stacks = {
+            let stacks = STACKS.get_mut();
+            stacks.retain(Weak::is_ok);
+            stacks.clone()
+        };
         // A stack inside another one was set up after it.
-        stacks.iter().rev().copied().find(|nav| {
+        stacks.into_iter().rev().find(|nav| {
             if nav.subviews().len() < 2 || nav.is_hidden_in_tree() || !TouchStack::key_reaches(nav.raw()) {
                 return false;
             }

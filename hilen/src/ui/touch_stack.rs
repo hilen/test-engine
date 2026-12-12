@@ -8,7 +8,7 @@ use crate::{
     },
     gm::flat::Point,
     ui::{
-        CodeEditor, LongPress, NO_TOUCH_ID, UIManager, View, ViewFrame, WeakView, depth_key,
+        CodeEditor, LongPress, NO_TOUCH_ID, NavigationView, UIManager, View, ViewFrame, WeakView, depth_key,
         touch_layer::{Scrollable, TouchLayer},
         view::{ViewData, ViewSubviews},
     },
@@ -276,11 +276,13 @@ impl TouchStack {
     /// the top layer, so the Escape of a screen does not leave it under an
     /// open alert. A view that holds the top layer still answers, an app
     /// shell keeps its shortcuts over a pushed screen, and so does a
-    /// subscriber that is not a view in the tree. Public so an app holds
+    /// subscriber that is not a view in the tree. A view in a page that a
+    /// later page of its `NavigationView` covers is silent too, so a page
+    /// under a pushed one keeps none of its keys. Public so an app holds
     /// an input that is no key to the same rule, like the Back button of a
     /// mouse heard through `UIEvents::touch_began`.
     pub fn key_reaches(subscriber: RawPointer) -> bool {
-        if !Self::in_key_window(subscriber) {
+        if !Self::in_key_window(subscriber) || NavigationView::covers(subscriber) {
             return false;
         }
         // No stack yet means no interface, a keymap of its own in a test.
@@ -428,7 +430,7 @@ fn reaches_up(view: WeakView, target: RawPointer) -> bool {
     false
 }
 
-fn find_view(view: WeakView, target: RawPointer) -> Option<WeakView> {
+pub(crate) fn find_view(view: WeakView, target: RawPointer) -> Option<WeakView> {
     if view.raw() == target {
         return Some(view);
     }

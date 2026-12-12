@@ -14,6 +14,9 @@ So no page can go back by a tap and not by a swipe.
 - `nav.pop()` drops the top page and shows the one below. It is the only way back.
 - The swipe from the left edge, a tap on the `BackButton`, Escape, and the Back key
   of Android or a remote all call `pop`.
+- A page under a pushed page gets no keys. Its key bindings are silent until it is on
+  top again, so a shortcut or the Escape of a page never fires under the page over it,
+  `TouchStack::key_reaches`. The test is `Navigation covered keys`.
 - A push and a pop are instant. Only the swipe moves the pages.
 - `UIManager::set_view` stays for a switch with no way back, like the login to the
   main screen.
