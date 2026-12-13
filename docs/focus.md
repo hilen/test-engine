@@ -80,6 +80,13 @@ The Back, Forward and middle buttons of a mouse press no view, `Input::process_t
 stops them after `UIEvents::touch_began`, so Back over a button does not tap it. An app
 that goes back on `MouseButton::Back` hears it there and asks `key_reaches` first, the
 tests are `Side mouse buttons` and `Key reaches layer`.
+A view with a link, `ViewLink::set_link`, is the 1 exception. A middle click on it, or a
+left click with Cmd or Ctrl held, opens the link and taps nothing, `LinkClick::swallow` in
+`input/link_click.rs` takes the press before the stop. The press and the release land on
+the same link. A browser opens a new tab, a path of the page gets the address of the page
+in front. Elsewhere a link that `is_safe_link` takes, like `https`, opens with `open_url`,
+and a Cmd or Ctrl click on a path of the page stays a plain tap. `LinkClick::on_click` hears each one
+and `LinkClick::set_opens(false)` keeps it from opening, the test is `Link clicks`.
 A binding on the root view or on something that is not a view always answers. A key action may swap the screen, the keys
 the new screen binds in its `setup` join the keymap after the press, they never see
 the press that added them. `Keymap::check` in `input/keymap/keymap.rs` keeps the key

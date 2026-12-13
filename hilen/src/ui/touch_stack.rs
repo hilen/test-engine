@@ -90,6 +90,17 @@ impl TouchStack {
         Self::get().stack.last().views().into_iter().rev()
     }
 
+    /// The view a left press at `point` goes to, in the order
+    /// `Input::offer_to_views` asks the touch views.
+    pub(crate) fn press_view_at(point: Point) -> Option<WeakView> {
+        Self::touch_views().find(|view| {
+            view.is_ok()
+                && !view.is_hidden_in_tree()
+                && view.contains_visible(point)
+                && !Self::covered(*view, point)
+        })
+    }
+
     /// The hover view under `point` in the top layer. The high priority
     /// tier wins first. Otherwise the view drawn in front wins, a child
     /// in front of its parent, so a button inside a hoverable row gets

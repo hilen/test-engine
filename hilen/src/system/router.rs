@@ -60,6 +60,26 @@ impl Router {
     pub fn on_pop() -> &'static UIEvent<String> {
         &ON_POP
     }
+
+    /// The full address of the page `path` for a new tab, with the `hilen_`
+    /// flags of the current address. None outside the browser, and for a
+    /// path the browser reads as another site, like `\evil.example`.
+    pub(crate) fn tab_address(path: &str) -> Option<String> {
+        #[cfg(wasm)]
+        {
+            let location = web_sys::window()?.location();
+            let origin = location.origin().ok()?;
+            let search = location.search().unwrap_or_default();
+            let relative = keep_flags(&join_base(base_path(), path), &search);
+            let url = web_sys::Url::new_with_base(&relative, &origin).ok()?;
+            (url.origin() == origin).then(|| url.href())
+        }
+        #[cfg(not_wasm)]
+        {
+            log::trace!("Router::tab_address({path}) outside the browser has no tab");
+            None
+        }
+    }
 }
 
 #[cfg(wasm)]

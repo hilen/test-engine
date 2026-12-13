@@ -47,6 +47,7 @@ mod image_view_icon;
 mod inject_touch;
 mod key_reaches_layer;
 mod layout_shortcuts;
+mod link_clicks;
 mod nine_segment;
 mod opacity;
 mod rounded_clip;

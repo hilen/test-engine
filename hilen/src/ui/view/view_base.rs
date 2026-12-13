@@ -169,6 +169,9 @@ pub struct ViewBase {
     #[educe(Debug(ignore))]
     pub(crate) tooltip: Option<TooltipContent>,
 
+    /// See `ViewLink::set_link`.
+    pub(crate) link: Option<String>,
+
     #[educe(Debug(ignore))]
     pub(crate) hover_cursor: Option<CursorIcon>,
 

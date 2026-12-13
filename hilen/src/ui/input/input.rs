@@ -22,9 +22,9 @@ use crate::{
 use crate::{
     gm::color::Color,
     ui::{
-        Container, Drag, Focus, LongPress, Mouse, MouseButton, NavigationView, PinchInput, RowDrag, Setup,
-        SideSwipe, TextSelection, Tooltip, Touch, TouchStack, UIEvents, UIManager, ViewData, ViewFrame,
-        check_touch, press_keeps_selection,
+        Container, Drag, Focus, LinkClick, LongPress, Mouse, MouseButton, NavigationView, PinchInput,
+        RowDrag, Setup, SideSwipe, TextSelection, Tooltip, Touch, TouchStack, UIEvents, UIManager, ViewData,
+        ViewFrame, check_touch, press_keeps_selection,
     },
     window::frame_control,
 };
@@ -262,6 +262,10 @@ impl Input {
         UIEvents::on_touch().trigger(touch);
         if touch.is_began() {
             UIEvents::touch_began().trigger(touch);
+        }
+
+        if LinkClick::swallow(&touch) {
+            return true;
         }
 
         // A Back, Forward or middle button is no click. A view took it as a
