@@ -5,6 +5,8 @@
 //! debug build they held the main thread for more than a second at start.
 //! Only the call that hands the finished image to the system runs on main.
 
+#[cfg(any(win, linux))]
+use std::sync::{Mutex, PoisonError};
 use std::{thread, time::Instant};
 
 use anyhow::Result;
@@ -14,7 +16,18 @@ use log::{debug, error};
 
 use crate::deps::hreads::on_main;
 #[cfg(any(win, linux))]
-use crate::window::Window;
+use crate::window::{Window, extra::set_window_icons};
+
+/// The icon of the last `Window::set_icon`, for an extra window that opens
+/// after it.
+#[cfg(any(win, linux))]
+static ICON: Mutex<Option<winit::window::Icon>> = Mutex::new(None);
+
+/// The icon an extra window opens with, `None` before `Window::set_icon`.
+#[cfg(any(win, linux))]
+pub(crate) fn app_icon() -> Option<winit::window::Icon> {
+    ICON.lock().unwrap_or_else(PoisonError::into_inner).clone()
+}
 
 pub(super) fn set_icon(data: &'static [u8]) {
     let spawned = thread::Builder::new().name("app-icon".into()).spawn(move || {
@@ -79,9 +92,16 @@ fn apply_icon((pixels, width, height): PreparedIcon) -> Result<()> {
 
     let icon = Icon::from_rgba(pixels, width, height)?;
     if let Some(window) = Window::winit_window() {
-        window.set_window_icon(Some(icon));
+        window.set_window_icon(Some(icon.clone()));
     }
+    set_window_icons(&icon);
+    remember(icon);
     Ok(())
+}
+
+#[cfg(any(win, linux))]
+pub(crate) fn remember(icon: winit::window::Icon) {
+    *ICON.lock().unwrap_or_else(PoisonError::into_inner) = Some(icon);
 }
 
 /// A square iOS style icon reshaped into the macOS Dock shape. The Dock

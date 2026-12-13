@@ -48,6 +48,12 @@ impl Setup for Root {
 - Windows gives each icon a hidden window for the messages of the tray. The icon goes up
   again when Explorer starts again, on its `TaskbarCreated` message. A click gives the
   app the foreground, else the panel opens behind the window in front.
+- `set_icon` shows another png in place of the picture, a glyph like the one of `new`,
+  like the state of an app that changed. The icon keeps its place, its tooltip and its
+  click. A Mac sets the new template on the button of its status item, Windows changes
+  its icon with `NIM_MODIFY`, the GNOME extension changes the picture of its button, and
+  a StatusNotifierItem sends the new pixels through its handle. Bytes that are no png
+  give an error.
 - Dropping the `TrayIcon` takes the icon away.
 
 ## The panel
@@ -99,7 +105,7 @@ So the engine has a GNOME Shell extension of its own, `hilen-tray@hilen.github.i
   [@girs/gnome-shell](https://github.com/gjsify/gnome-shell). `make gnome-tray` builds
   it with `tsc`. The built `extension.js` is in git and the engine embeds it, so a build
   of the engine needs no Node. Its `shell-version` lists 45 and 46, only 46 is checked.
-- It owns `io.github.hilen.Tray` on the session bus, with `AddIcon`, `RemoveIcon`,
+- It owns `io.github.hilen.Tray` on the session bus, with `AddIcon`, `SetIcon`, `RemoveIcon`,
   `Launch`, the signal `Clicked` and the property `Version`. The engine uses it only
   when `Version` matches `VERSION` in `tray/gnome/mod.rs`.
 - It shows each icon as a button in the bar, and a single press sends `Clicked` with the
@@ -199,8 +205,9 @@ icon before any code of the app runs. An app that starts with the user adds the
 ## Tests
 
 The UI test `Tray panel test` clicks the icon of a headless run, checks the place of the
-panel, a tap into it, its see-through corner and back, and the closes on a second click
-and on a click into another app. `Tray panel focus test` checks that a lost focus the
+panel, a tap into it, its see-through corner and back, the closes on a second click
+and on a click into another app, and a click after `set_icon` gave the icon a new
+picture. `Tray panel focus test` checks that a lost focus the
 panel never had leaves it open, and that a focus it had and lost closes it. `save_window_shot` keeps the picture of the panel in a `--shots`
 run. `place.rs` and `surface.rs` have unit tests. A headless run has no system tray, no
 blur and no Dock, so the icons of a Mac and Windows, the blur, the hidden main window

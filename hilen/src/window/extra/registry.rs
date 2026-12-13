@@ -9,6 +9,8 @@ use plat::Platform;
 use web_time::Instant;
 
 use super::{AppWindow, ExtraStyle, WindowLevel, WindowSpec};
+#[cfg(any(win, linux))]
+use crate::window::icon::app_icon;
 use crate::{
     deps::{
         hreads::assert_main_thread,
@@ -259,6 +261,10 @@ fn try_create(slot: usize, event_loop: &winit::event_loop::ActiveEventLoop) -> R
     {
         attributes = crate::window::dock_entry::attributes(attributes);
     }
+    #[cfg(any(win, linux))]
+    {
+        attributes = with_app_icon(attributes);
+    }
     if extra.spec.level == WindowLevel::AboveAll || extra.style.popup {
         // Hidden until it is on every desktop, see `extra_mac::show_here`.
         attributes = attributes
@@ -445,6 +451,22 @@ pub(crate) fn frame(slot: usize) {
     });
 }
 
+#[cfg(any(win, linux))]
+fn with_app_icon(attributes: winit::window::WindowAttributes) -> winit::window::WindowAttributes {
+    attributes.with_window_icon(app_icon())
+}
+
+/// Every extra window that is up takes the icon of `Window::set_icon`. A
+/// window that opens later takes it from `icon::app_icon`.
+#[cfg(any(win, linux))]
+pub(crate) fn set_window_icons(icon: &winit::window::Icon) {
+    for slot in ready_slots() {
+        if let Some(winit) = window_of(slot).and_then(|window| window.screen.winit_window()) {
+            winit.set_window_icon(Some(icon.clone()));
+        }
+    }
+}
+
 /// Every extra window draws again, after a change or while something moves.
 pub(crate) fn request_redraws() {
     for slot in ready_slots() {
@@ -458,5 +480,23 @@ pub(crate) fn request_redraws() {
 pub(crate) fn headless_frames() {
     for slot in ready_slots() {
         frame(slot);
+    }
+}
+
+#[cfg(all(test, any(win, linux)))]
+mod test {
+    use anyhow::Result;
+    use winit::window::{Icon, Window as WinitWindow};
+
+    use super::with_app_icon;
+    use crate::window::icon::remember;
+
+    // The failure this prevents: a window of `AppWindow` opens with no icon
+    // in its title bar and its taskbar button, while the main window has one.
+    #[test]
+    fn an_extra_window_opens_with_the_app_icon() -> Result<()> {
+        remember(Icon::from_rgba(vec![255; 4 * 4 * 4], 4, 4)?);
+        assert!(with_app_icon(WinitWindow::default_attributes()).window_icon.is_some());
+        Ok(())
     }
 }

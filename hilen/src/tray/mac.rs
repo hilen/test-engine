@@ -56,14 +56,7 @@ pub(super) struct StatusItem {
 impl StatusItem {
     pub(super) fn new(id: u64, icon: &[u8], tooltip: &str) -> Result<Self> {
         let mtm = MainThreadMarker::new().context("A status item is made on the main thread")?;
-        let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(icon))
-            .context("The tray icon is no picture macOS can read")?;
-        let size = image.size();
-        if size.height > 0.0 {
-            image.setSize(NSSize::new(size.width / size.height * GLYPH_HEIGHT, GLYPH_HEIGHT));
-        }
-        // A template is drawn in the color of the menu bar, light or dark.
-        image.setTemplate(true);
+        let image = template(icon)?;
 
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
         let button = item.button(mtm).context("The status item has no button")?;
@@ -84,10 +77,31 @@ impl StatusItem {
         })
     }
 
+    pub(super) fn set_icon(&mut self, icon: &[u8]) -> Result<()> {
+        let mtm = MainThreadMarker::new().context("A status item changes on the main thread")?;
+        let button = self.item.button(mtm).context("The status item has no button")?;
+        let image = template(icon)?;
+        button.setImage(Some(&image));
+        Ok(())
+    }
+
     pub(super) fn remove(&mut self) {
         NSStatusBar::systemStatusBar().removeStatusItem(&self.item);
         drop(self.target.take());
     }
+}
+
+/// The glyph as a template, which macOS draws in the color of the menu bar,
+/// light or dark, at the height of the bar.
+fn template(icon: &[u8]) -> Result<Retained<NSImage>> {
+    let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(icon))
+        .context("The tray icon is no picture macOS can read")?;
+    let size = image.size();
+    if size.height > 0.0 {
+        image.setSize(NSSize::new(size.width / size.height * GLYPH_HEIGHT, GLYPH_HEIGHT));
+    }
+    image.setTemplate(true);
+    Ok(image)
 }
 
 /// The place of `button` and of the pointer, from the screen space of

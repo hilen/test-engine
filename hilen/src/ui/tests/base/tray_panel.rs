@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use log::error;
 use plat::Platform;
 
@@ -25,6 +25,8 @@ use crate::{
 
 /// A glyph of the engine, a headless run never draws it.
 const GLYPH: &[u8] = include_bytes!("../../images/right.png");
+/// The second picture of the icon, like the state of an app that changed.
+const OTHER_GLYPH: &[u8] = include_bytes!("../../images/down.png");
 
 /// The taps on the box of the panel. The content is made again for every
 /// opening, so the count lives outside it.
@@ -64,6 +66,35 @@ impl Setup for TrayPanelTest {
     fn setup(mut self: Weak<Self>) {
         self.panel = Some(TrayPanel::new((300, 200), || TrayContent::new()));
     }
+}
+
+/// The icon shows another picture, like a state of the app that changed,
+/// and a click on it still opens the panel.
+fn a_new_picture_keeps_the_icon_and_its_click(
+    mut view: Weak<TrayPanelTest>,
+    at: &TrayClick,
+) -> Result<AppWindow> {
+    let changed = from_main(move || {
+        if let Some(panel) = view.panel.as_mut() {
+            panel.close();
+        }
+        view.icon
+            .as_mut()
+            .map(|icon| (icon.set_icon(OTHER_GLYPH), icon.set_icon(b"no png")))
+    });
+    let Some((picture, junk)) = changed else {
+        bail!("the test icon is gone");
+    };
+    picture?;
+    ensure!(junk.is_err(), "bytes that are no png give an error");
+    sleep(Duration::from_millis(500));
+    click(view, at);
+    let window = opened(view)?;
+    ensure!(
+        from_main(move || view.clicks) == 6,
+        "a click on the icon with its new picture reached its action"
+    );
+    Ok(window)
 }
 
 /// A click on the test icon, then the turn of the loop that runs its action.
@@ -222,6 +253,7 @@ impl ViewTest for TrayPanelTest {
             from_main(move || view.clicks) == 5,
             "every click reached the action of the icon"
         );
+        let window = a_new_picture_keeps_the_icon_and_its_click(view, &at)?;
 
         from_main(move || {
             if let Some(panel) = view.panel.as_mut() {

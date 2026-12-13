@@ -18,7 +18,10 @@ use anyhow::{Context, Result, anyhow};
 use futures_util::StreamExt;
 use install::Extension;
 use log::{debug, info, warn};
-use tokio::{sync::oneshot, time::sleep};
+use tokio::{
+    sync::{mpsc, oneshot},
+    time::sleep,
+};
 use zbus::{Connection, proxy, proxy::CacheProperties};
 
 use super::{TrayClick, clicked, linux::Glyph, place::to_points, sni::Sni};
@@ -34,7 +37,7 @@ use crate::{
 const BUS_NAME: &str = "io.github.hilen.Tray";
 /// The `VERSION` of `ts/extension/extension.ts`. An extension of another
 /// version, still running after an update until the next login, is not used.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// `child` in a process the extension started, `off` turns the extension
 /// off for this process.
 const HOST_ENV: &str = "HILEN_TRAY_HOST";
@@ -53,6 +56,8 @@ trait Host {
     fn add_icon(&self, id: &str, png: &[u8], name: &str) -> zbus::Result<()>;
 
     fn remove_icon(&self, id: &str) -> zbus::Result<()>;
+
+    fn set_icon(&self, id: &str, png: &[u8]) -> zbus::Result<()>;
 
     fn launch(&self, argv: &[&str], cwd: &str, env: &[&str]) -> zbus::Result<()>;
 
@@ -174,9 +179,10 @@ async fn right_version(host: &HostProxy<'_>) -> Result<bool> {
 /// while it does not, until `stopped`. An error leaves the icon to the caller.
 pub(super) async fn serve(
     id: u64,
-    glyph: &Glyph,
+    glyph: &mut Glyph,
     tooltip: &str,
     stopped: &mut oneshot::Receiver<()>,
+    pictures: &mut mpsc::UnboundedReceiver<Glyph>,
 ) -> Result<()> {
     let connection = Connection::session().await?;
     let extension = install::ensure(&connection).await?;
@@ -187,7 +193,7 @@ pub(super) async fn serve(
     let mut owners = host.inner().receive_owner_changed().await?;
     let mut clicks = host.receive_clicked().await?;
     let key = id.to_string();
-    let png = png_of(glyph)?;
+    let mut png = png_of(glyph)?;
 
     let mut fallback = None;
     let mut on_host = host_ready(&connection, &host, extension).await?;
@@ -215,6 +221,15 @@ pub(super) async fn serve(
                 } else if fallback.is_none() {
                     fallback = Some(Sni::new(id, glyph, tooltip)?);
                     info!("The hilen tray extension is gone, tray icon {id} is an AppIndicator icon");
+                }
+            }
+            Some(new) = pictures.recv() => {
+                *glyph = new;
+                png = png_of(glyph)?;
+                if on_host {
+                    host.set_icon(&key, &png).await?;
+                } else if let Some(sni) = &fallback {
+                    sni.set_glyph(glyph)?;
                 }
             }
             Some(click) = clicks.next() => {

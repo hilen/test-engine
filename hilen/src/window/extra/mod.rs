@@ -17,6 +17,8 @@ use anyhow::bail;
 pub(crate) use self::registry::clicked_away;
 #[cfg(all(not_wasm, feature = "tray"))]
 pub(crate) use self::registry::clicked_away_within;
+#[cfg(any(win, linux))]
+pub(crate) use self::registry::set_window_icons;
 #[cfg(not_wasm)]
 pub(crate) use self::registry::{
     any_open, create, frame, headless_frames, request_redraws, slot_of_id, window_of,

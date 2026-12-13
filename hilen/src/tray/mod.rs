@@ -133,6 +133,27 @@ impl TrayIcon {
         )
     }
 
+    /// Shows `icon` in place of the picture the icon has, a png of a glyph
+    /// drawn in black on nothing like the one of `new`. The icon keeps its
+    /// place, its tooltip and its click, like a tray icon that shows a state.
+    pub fn set_icon(&mut self, icon: &[u8]) -> Result<()> {
+        assert_main_thread();
+        match &mut self.platform {
+            // No system tray to show it, the bytes still have to be a picture.
+            Platform::Headless => {
+                image::load_from_memory_with_format(icon, image::ImageFormat::Png)?;
+            }
+            #[cfg(macos)]
+            Platform::Mac(item) => item.set_icon(icon)?,
+            #[cfg(windows)]
+            Platform::Windows(notify) => notify.set_icon(icon)?,
+            #[cfg(linux)]
+            Platform::Linux(linux) => linux.set_icon(icon)?,
+        }
+        debug!("Tray icon {} has a new picture of {} bytes", self.id, icon.len());
+        Ok(())
+    }
+
     /// A click on the icon, the way the system reports one. For a test of a
     /// headless run, which has no system tray to click.
     #[cfg(feature = "ui-tests")]

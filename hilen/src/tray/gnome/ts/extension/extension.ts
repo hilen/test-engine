@@ -13,7 +13,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 const BUS_NAME = 'io.github.hilen.Tray';
 const OBJECT_PATH = '/io/github/hilen/Tray';
 // The engine uses the extension only when this matches its own number.
-const VERSION = 1;
+const VERSION = 2;
 // The title the engine gives the window of a tray panel.
 const PANEL_TITLE = 'Tray panel';
 // In points, the `GAP` and `MARGIN` of `place.rs` of the engine.
@@ -30,6 +30,10 @@ const INTERFACE = `<node>
     </method>
     <method name="RemoveIcon">
       <arg name="id" type="s" direction="in"/>
+    </method>
+    <method name="SetIcon">
+      <arg name="id" type="s" direction="in"/>
+      <arg name="png" type="ay" direction="in"/>
     </method>
     <method name="Launch">
       <arg name="argv" type="as" direction="in"/>
@@ -68,15 +72,18 @@ interface Sender {
 const TrayButton = GObject.registerClass(
 class TrayButton extends PanelMenu.Button {
     declare private onClick: () => void;
+    declare private icon: St.Icon;
 
     constructor(name: string, png: Uint8Array, onClick: () => void) {
         super(0.5, name, true);
         this.onClick = onClick;
-        const stream = Gio.MemoryInputStream.new_from_bytes(new GLib.Bytes(png));
-        this.add_child(new St.Icon({
-            gicon: GdkPixbuf.Pixbuf.new_from_stream(stream, null),
-            style_class: 'system-status-icon',
-        }));
+        this.icon = new St.Icon({gicon: pixbufOf(png), style_class: 'system-status-icon'});
+        this.add_child(this.icon);
+    }
+
+    // The button keeps its place in the bar and its panel.
+    setPicture(png: Uint8Array) {
+        this.icon.gicon = pixbufOf(png);
     }
 
     vfunc_event(event: Clutter.Event): boolean {
@@ -91,6 +98,11 @@ class TrayButton extends PanelMenu.Button {
     }
 });
 type TrayButton = InstanceType<typeof TrayButton>;
+
+function pixbufOf(png: Uint8Array): GdkPixbuf.Pixbuf {
+    const stream = Gio.MemoryInputStream.new_from_bytes(new GLib.Bytes(png));
+    return GdkPixbuf.Pixbuf.new_from_stream(stream, null);
+}
 
 function rectOf(actor: Clutter.Actor): Rect {
     const [x, y] = actor.get_transformed_position();
@@ -174,6 +186,16 @@ class Host {
         Main.panel.addToStatusArea(`hilen-tray ${key}`, button);
         button.visible = !Main.sessionMode.isLocked;
         this.watch(sender);
+        invocation.return_value(null);
+    }
+
+    SetIconAsync([id, png]: [string, Uint8Array], invocation: Gio.DBusMethodInvocation) {
+        const icon = this.icons.get(`${invocation.get_sender()} ${id}`);
+        if (!icon) {
+            invocation.return_dbus_error('org.freedesktop.DBus.Error.Failed', `No icon ${id}`);
+            return;
+        }
+        icon.button.setPicture(png);
         invocation.return_value(null);
     }
 

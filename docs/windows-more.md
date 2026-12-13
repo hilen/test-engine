@@ -25,6 +25,10 @@ let window = AppWindow::open(
 - `close` frees the views at the next frame, so a button of the window can close it
   from its own action. `within(f)` runs `f` as an event of that window, so a modal lands
   there. `take_screenshot` reads its next frame.
+- An extra window has the icon of `Window::set_icon` in its title bar and its taskbar
+  button, like the main window. A window that is up gets the new icon at the call, one
+  that opens later takes the last one, `window/icon.rs`. winit shows a window icon only
+  on Windows and X11.
 
 ## Window slots
 
@@ -75,4 +79,5 @@ front gets the focus back. The code is `window/extra_mac.rs`.
 The UI test `Second window` opens one headless, taps and types into each window, reads
 the picture of the second one and closes it. `window::slots` has unit tests for the
 values of a reused slot. `Loop in second window` checks a loop there, `Inspect window`
-the inspector commands there.
+the inspector commands there. `an_extra_window_opens_with_the_app_icon` checks that a
+window opens with the last icon of `Window::set_icon`.

@@ -22,8 +22,8 @@ use windows_sys::{
         },
         UI::{
             Shell::{
-                NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW, NOTIFYICONIDENTIFIER,
-                Shell_NotifyIconGetRect, Shell_NotifyIconW,
+                NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
+                NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
                 CreateIcon, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyWindow, GetCursorPos, HICON,
@@ -69,13 +69,7 @@ pub(super) struct NotifyIcon {
 
 impl NotifyIcon {
     pub(super) fn new(id: u64, png: &[u8], tooltip: &str) -> Result<Self> {
-        let color = if light_taskbar() {
-            [0, 0, 0]
-        } else {
-            [255, 255, 255]
-        };
-        let (width, height, pixels) = tinted_glyph(png, color)?;
-        let icon = make_icon(width, height, pixels)?;
+        let icon = taskbar_icon(png)?;
         let window = make_window()?;
 
         // SAFETY: a plain C struct, every field is valid as zeros.
@@ -104,6 +98,28 @@ impl NotifyIcon {
         Ok(Self { window, icon })
     }
 
+    pub(super) fn set_icon(&mut self, png: &[u8]) -> Result<()> {
+        let icon = taskbar_icon(png)?;
+        let Some(entry) = ICONS.get_mut().get_mut(&(self.window as isize)) else {
+            // SAFETY: made above and nothing else holds it.
+            unsafe { DestroyIcon(icon) };
+            bail!("The tray icon of window {:?} was taken away already", self.window);
+        };
+        entry.data.hIcon = icon;
+        // SAFETY: the icon of this window, put up in `new`, with its new
+        // picture.
+        if unsafe { Shell_NotifyIconW(NIM_MODIFY, &raw const entry.data) } == 0 {
+            entry.data.hIcon = self.icon;
+            // SAFETY: made above, the shell did not take it.
+            unsafe { DestroyIcon(icon) };
+            bail!("The shell did not take the new picture of tray icon {}", entry.id);
+        }
+        // SAFETY: the old picture, the shell holds the new one now.
+        unsafe { DestroyIcon(self.icon) };
+        self.icon = icon;
+        Ok(())
+    }
+
     pub(super) fn remove(&mut self) {
         if let Some(entry) = ICONS.get_mut().remove(&(self.window as isize)) {
             // SAFETY: the icon of this window, put up in `new`.
@@ -117,6 +133,18 @@ impl NotifyIcon {
             DestroyIcon(self.icon);
         }
     }
+}
+
+/// The glyph in the color of the taskbar, black on a light one and white on
+/// a dark one.
+fn taskbar_icon(png: &[u8]) -> Result<HICON> {
+    let color = if light_taskbar() {
+        [0, 0, 0]
+    } else {
+        [255, 255, 255]
+    };
+    let (width, height, pixels) = tinted_glyph(png, color)?;
+    make_icon(width, height, pixels)
 }
 
 /// The taskbar is light, the Windows setting for the colors of the system.
