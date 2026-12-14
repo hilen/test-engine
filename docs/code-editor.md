@@ -48,7 +48,9 @@ self.editor.place().back();
   as the biggest number. `line_numbers()` reads them.
 - `scrolled` fires with the new `scroll_top()` when the code scrolls by the user, by a
   move of the cursor or by a change of the text. `set_scroll_top(top)` scrolls the
-  code and fires nothing, so 2 editors that follow each other do not go round.
+  code and fires nothing, so 2 editors that follow each other do not go round. An
+  editor with no height yet, like one made in the same frame, keeps the asked top and
+  scrolls there when it gets its height. A new text before that starts at the top.
   `line_y(line)` is the top of a line in the points of the editor, with the scroll.
 - `cursor()`, `set_cursor(pos)`, `select(from, to)`, `select_all()`, `selection()`,
   `selected_text()`. A `CodePos` is a line and a byte of that line, both from 0.
@@ -275,7 +277,8 @@ self.editor.close_find();
 `Code editor look`, `Code editor typing`, `Code editor selection`, `Code editor
 clipboard`, `Code editor long file`, `Code editor gutter icon`, `Code editor gutter
 icon hover`, `Code editor line grounds`, `Code editor line numbers`, `Code editor
-scroll place`, `Code editor find`, `Code editor find next`,
+scroll place`, `Code editor scroll before layout`, `Code editor find`, `Code editor
+find next`,
 `Code editor replace`, `Code editor app replace`, `Code editor editing ended`, `Code
 editor pairs`, `Code editor completion notes`, `Code editor completion marked`, `Code
 editor snippet`, `Code editor joined undo`, `Code editor line keys`, `Code editor line
@@ -304,3 +307,6 @@ have none, a gutter as wide as 3 digits and grounds that fill it, in both themes
 the own numbers again. `Code editor scroll place` keeps a second editor at the scroll
 of the first through `scrolled` and `set_scroll_top`, checks that the wheel and a
 cursor that goes off the screen fire `scrolled` and that `set_scroll_top` does not.
+`Code editor scroll before layout` scrolls 2 editors in the call that makes them,
+before they have a height: the first gets the asked top once it is laid out, the
+second gets a new text after the ask and starts at the top.

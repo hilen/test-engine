@@ -16,6 +16,7 @@ mod pairs;
 mod panel;
 mod pointer;
 mod scope;
+mod scroll;
 mod snippet;
 mod style;
 mod text;

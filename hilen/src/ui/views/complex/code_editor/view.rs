@@ -76,7 +76,10 @@ pub struct CodeEditor {
     /// The numbers of `set_line_numbers`, empty for the own ones.
     pub(super) numbers:     Vec<Option<usize>>,
     /// The scroll top `scrolled` told last, or the one the app set.
-    told_top:               f32,
+    pub(super) told_top:    f32,
+    /// A scroll top the app set while the code had no height, which it
+    /// takes when it gets one.
+    pub(super) asked_top:   Option<f32>,
     style:                  CodeEditorStyle,
     pub(super) columns:     Columns,
     /// What the rows do on the next frame to show the text, the cursor and
@@ -194,6 +197,7 @@ impl CodeEditor {
     /// marks and no undo history.
     pub fn set_text(&self, text: &str) -> &Self {
         let mut this = weak_from_ref(self);
+        this.asked_top = None;
         this.text.set_text(text);
         let count = this.text.line_count();
         this.decor = vec![LineDecor::default(); count];
@@ -450,25 +454,6 @@ impl CodeEditor {
         self.select();
     }
 
-    /// Scrolls `line` to the top, or as near as the end allows.
-    pub fn scroll_to_line(&mut self, line: usize) {
-        self.table.scroll_to_row(line);
-        self.scroll_moved();
-    }
-
-    /// How far the code is scrolled down, in points from its top.
-    pub fn scroll_top(&self) -> f32 {
-        -self.table.content_offset()
-    }
-
-    /// Scrolls the code so `top` points of it are above the editor, as
-    /// far as its end allows. Fires no `scrolled`.
-    pub fn set_scroll_top(&self, top: f32) {
-        let mut this = weak_from_ref(self);
-        this.table.set_content_offset(-top);
-        this.told_top = this.scroll_top();
-    }
-
     /// Where the top of `line` is now, in the points of the editor, with
     /// the scroll. The line count gives the bottom of the last line.
     pub fn line_y(&self, line: usize) -> f32 {
@@ -568,6 +553,7 @@ impl CodeEditor {
             .set_content_width(text_x + self.columns.text_width + self.style.padding);
         self.table.reload_data();
         self.redraw = Redraw::Nothing;
+        self.take_asked_top();
     }
 
     /// The user changed the lines: their decor and widths follow, then
@@ -634,54 +620,6 @@ impl CodeEditor {
         self.cursor_moved.trigger(self.text.cursor());
     }
 
-    /// Tells `scrolled` when the scroll top is another one than it told
-    /// last.
-    fn scroll_moved(&mut self) {
-        let top = self.scroll_top();
-        if top.to_bits() != self.told_top.to_bits() {
-            self.told_top = top;
-            self.scrolled.trigger(top);
-        }
-    }
-
-    /// Scrolls so the line and the column of the cursor are on screen.
-    fn scroll_to_cursor(&mut self) {
-        let cursor = self.text.cursor();
-        self.reveal(cursor, cursor);
-    }
-
-    /// Scrolls so the line of `from` and the text from `from` to `to` on
-    /// it are on screen, `from` first when both do not fit.
-    pub(super) fn reveal(&mut self, from: CodePos, to: CodePos) {
-        let height = self.table.height() - BAR_ROOM;
-        let width = self.table.width() - BAR_ROOM;
-        if height <= 0.0 || width <= 0.0 {
-            return;
-        }
-        let row = self.columns.row_height;
-        let top = self.line_top(from.line);
-        let shown_top = -self.table.content_offset();
-        if top < shown_top {
-            self.table.set_content_offset(-top);
-        } else if top + row > shown_top + height {
-            self.table.set_content_offset(height - top - row);
-        }
-        self.scroll_moved();
-
-        let x = self.x_of(from);
-        let end = if to.line == from.line { self.x_of(to) } else { x };
-        let room = (width - self.columns.text_x - self.columns.char_width).max(0.0);
-        let shown_left = -self.table.content_offset_x();
-        let left = if x < shown_left {
-            x
-        } else if end > shown_left + room {
-            (end - room).min(x)
-        } else {
-            return;
-        };
-        self.table.set_content_offset_x(-left);
-    }
-
     /// Where the caret place of `pos` is, in the points of the editor, in
     /// the middle of its line. `None` for a line that is not laid out.
     /// For a test that points at a byte of the code.
@@ -695,7 +633,7 @@ impl CodeEditor {
     }
 
     /// Where `pos` is on its line, from the start of the code, in points.
-    fn x_of(&self, pos: CodePos) -> f32 {
+    pub(super) fn x_of(&self, pos: CodePos) -> f32 {
         let shown = self.shown(pos.line);
         self.measure.text_layout_for(&shown.text).x_on_line(0, shown.caret(pos.byte))
     }

@@ -54,6 +54,7 @@ mod code_editor_panel_rest;
 mod code_editor_pointer;
 mod code_editor_read_only;
 mod code_editor_replace;
+mod code_editor_scroll_before_layout;
 mod code_editor_scroll_place;
 mod code_editor_selection;
 mod code_editor_snippet;
