@@ -25,6 +25,13 @@ switch.place().anchor(Top, off, 16).l(16).size(50, 30);
 switch.selected.val(move |on| card.set_hidden(on));
 "##;
 
+/// A line of code whose colors and marked name are byte ranges.
+const RUNS: &str = r##"let code = self.add_view::<Label>();
+code.set_text("Text Text_with_length(int64_t length) {");
+code.set_color_runs([(0..4, Color::hex("#56B6C2")), (5..21, Color::hex("#61AFEF"))]);
+code.set_background_runs([(5..=20, Color::hex("#34363D"))]);
+"##;
+
 #[view]
 struct DesignBuild {
     error: Option<String>,
@@ -43,6 +50,22 @@ fn title(view: Weak<DesignBuild>) -> String {
             .iter()
             .find_map(|sub| sub.downcast_view::<Label>())
             .map_or_else(String::new, |label| label.text().to_string())
+    })
+}
+
+/// Builds `RUNS` into `view` and counts the color and the background runs
+/// its label of code got.
+fn code_runs(view: Weak<DesignBuild>) -> Result<(usize, usize), String> {
+    from_main(move || {
+        let root: WeakView = view;
+        build_design(root, RUNS).map_err(|error| error.to_string())?;
+        let code = view
+            .subviews()
+            .iter()
+            .filter_map(|sub| sub.downcast_view::<Label>())
+            .find(|label| label.text().starts_with("Text "))
+            .ok_or("the label of the code is not there")?;
+        Ok((code.color_runs_len(), code.background_runs_len()))
     })
 }
 
@@ -145,6 +168,9 @@ impl ViewTest for DesignBuild {
         });
         ensure!(loop_error.is_some_and(|error| error.line == 2));
         ensure!(type_error.is_some_and(|error| error.message.contains("Nope")));
+
+        let runs = code_runs(view);
+        ensure!(runs == Ok((2, 1)), "the runs of the code: {runs:?}");
         Ok(())
     }
 }

@@ -18,8 +18,9 @@ build_design(root, source)?;
 - `view.place()` with every layout call, also the ones that name another view, like
   `anchor(Top, title, 12)` or `below(card, 8)`.
 - Every public method of a view whose arguments the reader can make: numbers, bools,
-  texts, colors, image names, lists `[a, b]`, pairs `(a, b)`, `Some(x)`, `None`, and enum
-  values like `TextAlignment::Center` or a bare `Top`.
+  texts, colors, image names, lists `[a, b]`, pairs `(a, b)`, `Some(x)`, `None`, enum
+  values like `TextAlignment::Center` or a bare `Top`, and ranges of whole numbers like
+  `0..4` or `0..=3`, for byte ranges like the color runs of a label.
 - `Color::hex("#1C1C1E")` and `DynamicColor::new(light, dark)`.
 - A closure, `move || ...` or `move |on| ...`, for a method that takes one, like
   `on_tap`, and for an event field, like `switch.selected.val(...)`. A closure sees the

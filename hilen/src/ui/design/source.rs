@@ -2,8 +2,8 @@ use std::fmt;
 
 use proc_macro2::Span;
 use syn::{
-    Block, Expr as SynExpr, ExprClosure, Lit, Member, Pat, Path, Stmt as SynStmt, UnOp, parse::Parser,
-    spanned::Spanned,
+    Block, Expr as SynExpr, ExprClosure, Lit, Member, Pat, Path, RangeLimits, Stmt as SynStmt, UnOp,
+    parse::Parser, spanned::Spanned,
 };
 
 /// What is wrong with a design and where, the line and the column count
@@ -81,6 +81,12 @@ pub(crate) enum ExprKind {
         name: String,
     },
     List(Vec<Expr>),
+    /// `start..end` or `start..=end`, of whole numbers.
+    Range {
+        start:     Box<Expr>,
+        end:       Box<Expr>,
+        inclusive: bool,
+    },
     Closure {
         params: Vec<String>,
         body:   Vec<Stmt>,
@@ -193,6 +199,16 @@ fn expr(inner: &SynExpr) -> Result<Expr, DesignError> {
         }
         SynExpr::Array(array) => ExprKind::List(array.elems.iter().map(expr).collect::<Result<_, _>>()?),
         SynExpr::Tuple(tuple) => ExprKind::List(tuple.elems.iter().map(expr).collect::<Result<_, _>>()?),
+        SynExpr::Range(range) => {
+            let (Some(start), Some(end)) = (&range.start, &range.end) else {
+                return not_part("a range with no start or no end is");
+            };
+            ExprKind::Range {
+                start:     Box::new(expr(start)?),
+                end:       Box::new(expr(end)?),
+                inclusive: matches!(range.limits, RangeLimits::Closed(_)),
+            }
+        }
         SynExpr::Paren(paren) => return expr(&paren.expr),
         SynExpr::Group(group) => return expr(&group.expr),
         SynExpr::Reference(reference) => return expr(&reference.expr),

@@ -53,7 +53,12 @@ fn expr_files(expr: &Expr, files: &mut Vec<String>) {
                 stmt_files(stmt, files);
             }
         }
-        ExprKind::Str(_) | ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Bool(_) | ExprKind::Path(_) => {}
+        ExprKind::Str(_)
+        | ExprKind::Int(_)
+        | ExprKind::Float(_)
+        | ExprKind::Bool(_)
+        | ExprKind::Path(_)
+        | ExprKind::Range { .. } => {}
     }
 }
 

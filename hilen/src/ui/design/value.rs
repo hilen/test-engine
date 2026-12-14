@@ -1,4 +1,4 @@
-use std::{any::type_name, collections::HashMap, sync::Arc};
+use std::{any::type_name, collections::HashMap, ops::Range, sync::Arc};
 
 use parking_lot::Mutex;
 
@@ -26,6 +26,8 @@ pub enum Value {
     Str(String),
     Color(UIColor),
     List(Vec<Value>),
+    /// Whole numbers from the first up to the second, which is left out.
+    Range(i64, i64),
     Path(Vec<String>),
     View(WeakView),
     /// A view made by `Label::new()` that no superview owns yet.
@@ -68,6 +70,7 @@ impl Value {
             Self::Str(_) => "a text",
             Self::Color(_) => "a color",
             Self::List(_) => "a list",
+            Self::Range(..) => "a range",
             Self::Path(_) => "a name",
             Self::View(_) | Self::Fresh(_) => "a view",
             Self::Placer(_) => "the place rules of a view",
@@ -158,6 +161,16 @@ macro_rules! from_int {
 }
 
 from_int!(usize, u8, u16, u32, u64, i32, i64);
+
+impl FromValue for Range<usize> {
+    fn from_value(value: &Value) -> Result<Self, String> {
+        let Value::Range(start, end) = value else {
+            return Err(expected("a range like `0..4`", value));
+        };
+        let whole = |int: i64| usize::try_from(int).map_err(|_| format!("{int} does not fit a range here"));
+        Ok(whole(*start)?..whole(*end)?)
+    }
+}
 
 impl FromValue for String {
     fn from_value(value: &Value) -> Result<Self, String> {

@@ -67,6 +67,21 @@ fn eval(scope: &Scope, expr: &Expr) -> Result<Value, DesignError> {
         ExprKind::List(items) => Ok(Value::List(
             items.iter().map(|item| eval(scope, item)).collect::<Result<_, _>>()?,
         )),
+        ExprKind::Range {
+            start,
+            end,
+            inclusive,
+        } => {
+            let whole = |part: &Expr| match eval(scope, part)? {
+                Value::Int(int) => Ok(int),
+                other => Err(at(format!("a range is of whole numbers, not {}", other.kind()))),
+            };
+            let (start, end) = (whole(start)?, whole(end)?);
+            Ok(Value::Range(
+                start,
+                if *inclusive { end.saturating_add(1) } else { end },
+            ))
+        }
         ExprKind::Closure { params, body } => Ok(Value::Closure(DesignClosure {
             params: Arc::new(params.clone()),
             body:   Arc::new(body.clone()),

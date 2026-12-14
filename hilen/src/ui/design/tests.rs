@@ -50,3 +50,14 @@ button.set_text("lucide/not-a-file.svg");
         Ok(vec!["/tmp/a.png".to_string(), "lucide/power.svg".to_string()])
     );
 }
+
+#[test]
+fn a_range_reads_and_one_with_no_start_is_refused() {
+    let runs = r##"code.set_color_runs([(0..4, Color::hex("#56B6C2")), (5..=20, Color::hex("#61AFEF"))]);"##;
+    assert_eq!(parse(runs).map(|stmts| stmts.len()), Ok(1));
+    let open =
+        parse("let a = self.add_view::<Label>();\na.set_background_runs([(..4, Color::hex(\"#FFFFFF\"))]);")
+            .expect_err("a range with no start is refused");
+    assert_eq!(open.line, 2);
+    assert!(open.message.contains("range"), "{}", open.message);
+}
