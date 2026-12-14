@@ -83,6 +83,8 @@ mod primitives;
 mod render_scale;
 mod ride_with_player;
 mod scene_in_view;
+/// The key focus ring is built only for a TV, see the `tv` feature of hilen.
+#[cfg(any(feature = "tv", tvos))]
 mod scene_leaves_keys;
 mod scene_lines;
 mod scene_photo;

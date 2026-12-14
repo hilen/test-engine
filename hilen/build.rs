@@ -17,7 +17,18 @@ fn main() {
     compile_tvos_dispatch();
     hot_cfg();
     sound_cfg();
+    tv_cfg();
     build_speech::link();
+}
+
+/// `tv` is where the key focus ring is built: tvOS, and the `tv` feature
+/// that a build for an LG TV turns on.
+fn tv_cfg() {
+    println!("cargo:rustc-check-cfg=cfg(tv)");
+    let os = var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if os == "tvos" || var("CARGO_FEATURE_TV").is_ok() {
+        println!("cargo:rustc-cfg=tv");
+    }
 }
 
 /// `sound` is where the `audio` module is built: the `audio` feature, or

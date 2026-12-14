@@ -217,6 +217,7 @@ impl RootView {
 
     /// Where the app views start on the screen. A view added to them is
     /// placed against this point, not against the screen.
+    #[cfg(tv)]
     pub(crate) fn app_views_origin(&self) -> Point {
         self.screen.absolute_frame().origin
     }

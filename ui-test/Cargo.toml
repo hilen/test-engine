@@ -13,7 +13,8 @@ anyhow = { workspace = true }
 
 hilen = { workspace = true, features = ["google-access", "inspect", "login", "ui-tests"] }
 demo = { workspace = true }
-ui-test-suite = { workspace = true }
+# The desktop runner also runs the tests of the key focus ring of a TV.
+ui-test-suite = { workspace = true, features = ["tv"] }
 
 [lints]
 workspace = true

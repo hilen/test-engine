@@ -1,6 +1,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::grid::{label, lines, nice_step};
+#[cfg(any(feature = "gpu", tv))]
+use crate::ui::UIManager;
 use crate::{
     self as hilen,
     deps::{
@@ -14,12 +16,13 @@ use crate::{
     },
     ui::{
         DrawingView, DynamicColor, Image, ImageView, Label, Pinch, Scrollable, Setup, TextAlignment, Touch,
-        TouchStack, UIColor, UIEvents, UIManager, View, ViewData, ViewFrame, ViewSubviews, ViewTouch, view,
+        TouchStack, UIColor, UIEvents, View, ViewData, ViewFrame, ViewSubviews, ViewTouch, view,
     },
 };
 
 /// One wheel notch is 60 pixels, that zooms by about an eighth, the same as
 /// `CanvasView`.
+#[cfg(any(feature = "gpu", tv))]
 const WHEEL_ZOOM: f64 = 0.002;
 /// About how many points lie between 2 grid lines.
 const GRID_SPACING: f64 = 90.0;
@@ -494,6 +497,7 @@ impl Scrollable for PlotView {
         true
     }
 
+    #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point) {
         let cursor = self.__base_view().local_point(UIManager::cursor_position());
         self.zoom_at(cursor, (f64::from(delta.y) * WHEEL_ZOOM).exp());

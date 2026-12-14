@@ -4,6 +4,8 @@
 use plat::Platform;
 
 use super::{edit::LinesChanged, pairs::Typed, pointer::CodePress, view::CodeEditor};
+#[cfg(tv)]
+use crate::ui::{Focus, View};
 use crate::{
     deps::{
         hreads::after,
@@ -11,10 +13,7 @@ use crate::{
     },
     gm::{LossyConvert, flat::Point},
     system::Clipboard,
-    ui::{
-        ContextMenu, Focus, Input, MenuItem, NamedKey, TouchStack, UIEvents, UIManager, View, ViewFrame,
-        ViewTouch,
-    },
+    ui::{ContextMenu, Input, MenuItem, NamedKey, TouchStack, UIEvents, UIManager, ViewFrame, ViewTouch},
 };
 
 /// Page Up and Page Down move by the lines on screen less this many, so
@@ -50,10 +49,12 @@ impl CodeEditor {
         if selected {
             UIEvents::keyboard_key().val(self, move |key| self.on_key(key));
             UIEvents::keyboard_input().val(self, move |ch| self.on_char(ch));
+            #[cfg(tv)]
             Focus::hold_keys(self.weak_view());
         } else {
             UIEvents::keyboard_input().unsubscribe(self);
             UIEvents::keyboard_key().unsubscribe(self);
+            #[cfg(tv)]
             Focus::release_keys(self.weak_view());
             self.dragging = false;
             self.hide_completions();

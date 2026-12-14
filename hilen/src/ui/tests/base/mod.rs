@@ -14,6 +14,7 @@ mod double_tap;
 #[cfg(wasm)]
 mod early_icon;
 mod even_frame_time;
+#[cfg(tv)]
 mod focus_ring_place;
 mod frame_stepped_animation;
 mod frames_over_a_flow;

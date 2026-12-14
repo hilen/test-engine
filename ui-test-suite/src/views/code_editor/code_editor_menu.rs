@@ -1,10 +1,12 @@
 use anyhow::{Result, ensure};
+#[cfg(any(feature = "tv", tvos))]
+use hilen::ui::Focus;
 use hilen::{
     dispatch::{from_main, wait_for_next_frame},
     refs::Weak,
     ui::{
-        CodeEditor, CodePos, ContextMenu, Focus, Label, MenuItem, NamedKey, Point, Setup, ViewData, ViewTest,
-        WHITE, view,
+        CodeEditor, CodePos, ContextMenu, Label, MenuItem, NamedKey, Point, Setup, ViewData, ViewTest, WHITE,
+        view,
     },
     ui_test::{checkpoint, inject_keys, inject_named_key},
 };
@@ -18,7 +20,7 @@ const BYTE: usize = 4;
 /// A menu over a code editor that has the keys, like the fixes an app
 /// offers at the caret. While the menu is open the keys are its own: an
 /// arrow walks its rows and moves no caret, a letter changes no code,
-/// Enter picks the row under the ring. A pick is a tap on a row, which
+/// Enter picks the row the arrow went to. A pick is a tap on a row, which
 /// takes the keys from the editor, so the action of a row gives them
 /// back, the way the rows of the editor's own menu do. Escape closes a
 /// menu with no tap, and the editor has the keys as before.
@@ -90,8 +92,8 @@ impl ViewTest for CodeEditorMenu {
         inject_keys("x");
         say(
             view,
-            "a menu is open under size while the editor has the keys: Down put the ring on a row of the \
-             menu and x went nowhere, the caret still stands behind size",
+            "a menu is open under size while the editor has the keys: Down went to a row of the menu and \
+             x went nowhere, the caret still stands behind size",
         );
         let seen = state(view);
         ensure!(
@@ -102,9 +104,18 @@ impl ViewTest for CodeEditorMenu {
             seen.2,
             seen.3
         );
-        let ring = from_main(|| Focus::focused().is_ok());
-        ensure!(ring, "Down put the ring on no row of the menu");
-        checkpoint("the ring is on a row of the menu, the code is as it was")?;
+        #[cfg(any(feature = "tv", tvos))]
+        {
+            let ring = from_main(|| Focus::focused().is_ok());
+            ensure!(ring, "Down put the ring on no row of the menu");
+            checkpoint("the ring is on a row of the menu, the code is as it was")?;
+        }
+        #[cfg(not(any(feature = "tv", tvos)))]
+        {
+            let marked = from_main(|| ContextMenu::open().marked().is_ok());
+            ensure!(marked, "Down marked no row of the menu");
+            checkpoint("a row of the menu is marked, the code is as it was")?;
+        }
 
         inject_named_key(NamedKey::Enter);
         wait_for_next_frame();

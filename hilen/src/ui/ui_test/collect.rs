@@ -130,6 +130,7 @@ pub fn run_test(name: &str, test: impl FnOnce() -> Result<()>) {
             crate::ui::Hover::clear();
         }
         // A ring left by one test would look for a view in the next.
+        #[cfg(tv)]
         crate::ui::Focus::reset();
         // A check reads the frame, and a loop on a layer of the system is
         // not in it. A test of the layers turns them on itself.

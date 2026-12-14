@@ -1,8 +1,10 @@
 use super::browser::{FileBrowser, FileBrowserMode};
+#[cfg(tv)]
+use crate::ui::{Focus, View};
 use crate::{
     deps::refs::Weak,
     gm::{Clock, flat::Point},
-    ui::{Focus, Input, NamedKey, TouchStack, UIManager, View, ViewData},
+    ui::{Input, NamedKey, TouchStack, UIManager, ViewData},
 };
 
 /// Letters typed this close together make one name to jump to.
@@ -16,11 +18,13 @@ impl FileBrowser {
     /// focus ring stays out of them.
     pub fn take_keys(mut self: Weak<Self>) {
         self.keys_held = true;
+        #[cfg(tv)]
         Focus::hold_keys(self.weak_view());
     }
 
     fn drop_keys(mut self: Weak<Self>) {
         self.keys_held = false;
+        #[cfg(tv)]
         Focus::release_keys(self.weak_view());
     }
 
@@ -59,10 +63,12 @@ impl FileBrowser {
             NamedKey::ArrowUp => self.step(-per_row),
             NamedKey::ArrowRight if grid => self.step(1),
             NamedKey::ArrowLeft if grid => self.step(-1),
-            // The list has no use for them, the ring moves on to the
-            // sidebar or the toolbar with the same press.
+            // The list has no use for them and lets the keys go. On a TV
+            // the ring moves on to the sidebar or the toolbar with the
+            // same press.
             NamedKey::ArrowLeft | NamedKey::ArrowRight => {
                 self.drop_keys();
+                #[cfg(tv)]
                 Focus::on_key(key);
             }
             NamedKey::Home => self.step(isize::MIN / 2),

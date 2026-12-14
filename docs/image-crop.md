@@ -32,9 +32,10 @@ ImageCropPrompt::show_modally_with_input(request, move |png| {
 - The photo always covers the hole, every pan and zoom is clamped after it.
 - A drag moves the photo. The wheel and a pinch zoom at the pointer, the pinch also
   moves with the fingers.
-- A press on the view, or Enter on the focus ring, gives it the keys with
-  `Focus::hold_keys`: the arrows move the photo by 10 points, `+` and `-` zoom. The
-  next Enter gives them back and the ring stands on the view again. While it holds the
+- A press on the view, or on a TV Enter on the focus ring, gives it the keys: the
+  arrows move the photo by 10 points, `+` and `-` zoom. The next Enter gives them back.
+  On a TV it holds them with `Focus::hold_keys`, and the ring then stands on the view
+  again. While it holds the
   keys the edge of the hole is drawn thicker.
 - The mask is 1 `DrawingView`: a dark fill with the hole cut by `FillRule::EvenOdd`
   and a white line around the hole. It is black at 55 percent in both themes, it lies

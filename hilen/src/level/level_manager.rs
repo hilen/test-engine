@@ -160,6 +160,7 @@ impl LevelManager {
 
     /// A level runs and uses the arrow keys itself, see
     /// `LevelSetup::takes_keys`.
+    #[cfg(tv)]
     pub(crate) fn takes_keys() -> bool {
         SELF.level.as_ref().is_some_and(|level| level.__internal_takes_keys())
     }

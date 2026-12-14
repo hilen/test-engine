@@ -417,7 +417,7 @@ impl Focus {
     /// Off by the app, while a text field is edited, while a game holds
     /// the mouse, and while a level or a scene runs that takes the arrow
     /// keys itself, see `LevelSetup::takes_keys`.
-    fn active() -> bool {
+    pub(crate) fn active() -> bool {
         let free = !STATE.get_mut().disabled
             && !UIManager::text_editing()
             && !Cursor::captured()

@@ -12,7 +12,7 @@ anyhow = { workspace = true }
 clap = { workspace = true }
 
 hilen = { workspace = true, features = ["scene-tests"] }
-scene-test-suite = { workspace = true }
+scene-test-suite = { workspace = true, features = ["tv"] }
 
 [lints]
 workspace = true

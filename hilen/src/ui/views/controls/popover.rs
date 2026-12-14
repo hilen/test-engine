@@ -4,6 +4,8 @@
 
 use std::ops::Deref;
 
+#[cfg(tv)]
+use crate::ui::ViewFocus;
 use crate::{
     deps::{
         refs::{Own, Weak},
@@ -17,7 +19,7 @@ use crate::{
     ui::{
         Container, CornerRadii, DrawingView, DynamicColor, FillRule, NamedKey, Setup, Shadow, StrokeStyle,
         TailEdge, Touch, TouchStack, UIAnimation, UIColor, UIEvents, UIManager, VectorPath, View,
-        ViewCallbacks, ViewData, ViewFocus, ViewFrame, ViewSubviews, ViewTouch, WeakView, view,
+        ViewCallbacks, ViewData, ViewFrame, ViewSubviews, ViewTouch, WeakView, view,
     },
     window::slots::WindowLock,
 };
@@ -418,6 +420,7 @@ impl Setup for Popover {
         // The popover swallows touches, so a press on its panel does not
         // fall through to the backdrop and close it.
         self.enable_touch();
+        #[cfg(tv)]
         self.set_key_focus(false);
     }
 }

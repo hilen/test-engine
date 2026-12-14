@@ -74,11 +74,11 @@ by default on a phone and off on desktop, where a tap picks and a double tap ope
 ## Keys
 
 The list has the keys after a press on it and gives them back on a press anywhere
-else. It takes them from the key focus ring with `Focus::hold_keys`, see
+else. On a TV it takes them from the key focus ring with `Focus::hold_keys`, see
 [focus.md](focus.md). Up and Down move, Shift adds rows, Enter opens, Backspace and
 Cmd Up go to the parent, Home and End jump, typed letters jump to a name, Cmd A picks
-all. In the grid Left and Right move too. In the list they give the keys back to the
-ring, so a remote can leave the list.
+all. In the grid Left and Right move too. In the list they let the keys go, on a TV to
+the ring, so a remote can leave the list.
 
 ## The dialog
 

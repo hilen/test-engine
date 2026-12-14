@@ -14,9 +14,9 @@ use hilen::{
     refs::{Weak, manage::DataManager},
     ui::{
         Anchor::{Bot, Left, Top},
-        Button, Container, Focus, ImageMode, ImageView, Label, NamedKey, ScrollView, Setup, Switch,
-        TextAlignment, TextDropDown, UIAnimation, UIManager, ViewCallbacks, ViewData, ViewFrame,
-        ViewSubviews, ViewTouch, view,
+        Button, Container, ImageMode, ImageView, Label, NamedKey, ScrollView, Setup, Switch, TextAlignment,
+        TextDropDown, UIAnimation, UIManager, ViewCallbacks, ViewData, ViewFrame, ViewSubviews, ViewTouch,
+        view,
     },
 };
 use log::{info, warn};
@@ -127,10 +127,7 @@ pub struct FramesView {
 impl Setup for FramesView {
     fn setup(mut self: Weak<Self>) {
         self.back.set_text("Back").place().tl(10).size(90, 40);
-        self.back.on_tap(move || {
-            Focus::set_enabled(true);
-            UIManager::set_view(MainScreen::new());
-        });
+        self.back.on_tap(move || UIManager::set_view(MainScreen::new()));
 
         self.record_button.set_text("Record");
         self.record_button.place().t(10).anchor(Left, self.back, 10).size(110, 40);
@@ -169,7 +166,6 @@ impl Setup for FramesView {
             .anchor(Bot, self.info, 4);
 
         // The arrows step through the frames here.
-        Focus::set_enabled(false);
         UIManager::keymap().add(self, NamedKey::ArrowLeft, move || self.step(false));
         UIManager::keymap().add(self, NamedKey::ArrowRight, move || self.step(true));
         UIManager::keymap().add(self, ' ', move || self.play_tapped());

@@ -4,6 +4,11 @@ version.workspace = true
 
 name = "scene-test-suite"
 
+[features]
+# `Scene leaves keys`, a scene under the key focus ring, which only a TV
+# build has. tvOS runs it with no feature, the desktop runner turns this on.
+tv = ["hilen/tv"]
+
 [dependencies]
 anyhow = { workspace = true }
 libm = { workspace = true }

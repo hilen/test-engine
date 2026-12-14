@@ -222,7 +222,8 @@ The Mali also draws some soft grays up to 49 off the desktop value, over the lim
 
 ## What the engine does for a TV
 
-- **The remote.** Arrow keys, OK and Back drive the UI through the key focus, see
+- **The remote.** Arrow keys, OK and Back drive the UI through the key focus ring.
+  `make webos` builds with the `tv` feature of hilen, which has the ring, see
   [focus.md](focus.md).
 - **Storage.** `OnDisk` keeps its files in `localStorage`, one entry per file, named
   `hilen-store:<path>`, `store/on_disk.rs`. The login session was there already.

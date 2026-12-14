@@ -239,8 +239,8 @@ self.editor.close_find();
 - The widest line is counted in columns of the font, so the width of a long file
   costs no shaping.
 - An edited editor counts in `UIManager::text_editing` like a text field. The key
-  focus ring, an Escape of a modal and the copy of `TextSelection` leave its keys
-  alone. It holds the arrows with `Focus::hold_keys` while it has the keys.
+  focus ring of a TV, an Escape of a modal and the copy of `TextSelection` leave its
+  keys alone. On a TV it holds the arrows with `Focus::hold_keys` while it has the keys.
 - Find is 3 files. `find.rs` is the matching with no view, `Finder` and `FindState`,
   with unit tests in `tests.rs`. `find_bar.rs` is the bar, it only sends a
   `FindCommand`. `finding.rs` has the calls and does the commands. The bar takes Enter

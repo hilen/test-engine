@@ -156,6 +156,17 @@ test `Removed view is freed` covers it, it fails on iOS without the ask. The
 pacing table is a pure function with unit tests next to it. A browser throttles its own
 frame callbacks for a hidden tab, so wasm is not part of this.
 
+A Wayland compositor never says a window is covered, winit sends no occluded event there.
+It answers a frame only while it shows the window, not on another workspace, and a vsync
+present waits for that answer inside the Vulkan driver with no time limit. So
+`State::present` calls `pre_present_notify` on Linux, winit then holds the next redraw
+until the compositor answered the last frame, and the main thread never waits in the
+driver. A hidden window there draws no frame, so on Linux every wake event drains the
+dispatch queue, `UserEvent::Wake` in `app_handler.rs`. No UI test covers it, a headless
+run has no surface and no wake event. The proof is a window under gdb on another
+workspace of GNOME: its main thread waits in the epoll of winit, and a frame record over
+a scroll shows 0 frames drawn while the inspector still answers.
+
 The two platforms order the loop differently and it matters. On desktop `about_to_wait` runs
 after the render, so it sees an animation added mid-frame and switches to `Poll` on its own. On
 iOS and tvOS `about_to_wait` runs before the render, so it misses that animation, and a

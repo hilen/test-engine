@@ -11,6 +11,8 @@ use super::NamedKey;
 use crate::level::LevelManager;
 #[cfg(feature = "scene")]
 use crate::scene::SceneManager;
+#[cfg(tv)]
+use crate::ui::Focus;
 #[cfg(any(desktop, wasm))]
 use crate::ui::Hover;
 #[cfg(feature = "gpu")]
@@ -22,8 +24,8 @@ use crate::{
 use crate::{
     gm::color::Color,
     ui::{
-        Container, Drag, Focus, LinkClick, LongPress, Mouse, MouseButton, NavigationView, PinchInput,
-        RowDrag, Setup, SideSwipe, TextSelection, Tooltip, Touch, TouchStack, UIEvents, UIManager, ViewData,
+        Container, Drag, LinkClick, LongPress, Mouse, MouseButton, NavigationView, PinchInput, RowDrag,
+        Setup, SideSwipe, TextSelection, Tooltip, Touch, TouchStack, UIEvents, UIManager, ViewData,
         ViewFrame, check_touch, press_keeps_selection,
     },
     window::frame_control,
@@ -155,6 +157,7 @@ impl Input {
         if keymap.check(key, Pass::Taking) {
             return true;
         }
+        #[cfg(tv)]
         if Focus::on_key(key) {
             return false;
         }
@@ -176,7 +179,7 @@ impl Input {
     }
 
     /// The release of a key. Only the key focus reads it, for a held Enter.
-    #[cfg(feature = "gpu")]
+    #[cfg(all(tv, feature = "gpu"))]
     pub(crate) fn on_key_up(key: NamedKey) {
         Focus::on_key_up(key);
     }
@@ -247,6 +250,7 @@ impl Input {
 
         // Before any view can take the touch, the held state is raw.
         Mouse::on_touch(&touch);
+        #[cfg(tv)]
         Focus::pointer_used(&touch);
 
         if UIManager::touch_disabled() && touch.is_began() {

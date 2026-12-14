@@ -5,9 +5,10 @@ under a camera.
 The tests are in `level-test`, see [ui-tests.md](ui-tests.md). A test puts views over
 its level in `LevelTest::overlay`, which runs in the test and in presentation.
 
-A level takes the arrow keys and Enter, so the key focus is off while it runs. A level
-that only draws behind the views answers false in `LevelSetup::takes_keys`, see
-[focus.md](focus.md).
+In a TV build a level takes the arrow keys and Enter, so the key focus ring is off while
+it runs. A level that only draws behind the views answers false in
+`LevelSetup::takes_keys`, see [focus.md](focus.md). Other builds have no ring and read no
+`takes_keys`.
 
 ## Time
 

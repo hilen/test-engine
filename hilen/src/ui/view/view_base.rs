@@ -2,6 +2,8 @@
 
 use educe::Educe;
 
+#[cfg(tv)]
+use crate::ui::FocusData;
 use crate::{
     deps::{
         refs::{Own, Weak},
@@ -12,8 +14,8 @@ use crate::{
         flat::{CornerRadii, Point, Rect},
     },
     ui::{
-        CursorIcon, DynamicColor, FocusData, Gradient, NavigationView, Pinch, Shadow, TooltipContent, Touch,
-        UIEvent, View, WeakView, layout::Placer, view::DoubleTap,
+        CursorIcon, DynamicColor, Gradient, NavigationView, Pinch, Shadow, TooltipContent, Touch, UIEvent,
+        View, WeakView, layout::Placer, view::DoubleTap,
     },
 };
 
@@ -184,6 +186,7 @@ pub struct ViewBase {
     pub(crate) page_hole: bool,
 
     /// What the key focus keeps for this view, see `ui/focus.rs`.
+    #[cfg(tv)]
     #[educe(Debug(ignore))]
     pub(crate) focus: FocusData,
 

@@ -112,6 +112,11 @@ inspect = ["gpu", "discovery", "dep:hex", "dep:if-addrs", "dep:wasm_thread", "im
 # with a classic script, like a packaged webOS app, needs classic workers,
 # Chromium 79 starts no module worker at all.
 module-workers = ["wasm_thread?/es_modules"]
+# The key focus ring of a TV remote, `Focus`, see docs/focus.md. A tvOS build
+# has it with no feature. An LG TV runs a wasm build, the same target as a
+# browser on a computer, so `make webos` turns this on. No other build has a
+# ring.
+tv = []
 # Find devices on the local network by the service they announce, see
 # `hilen/src/discovery`. The system Bonjour service on macOS, iOS and tvOS,
 # mdns-sd on Windows, Linux and Android. Off by default.

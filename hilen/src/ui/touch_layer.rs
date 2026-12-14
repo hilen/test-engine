@@ -1,14 +1,17 @@
+#[cfg(any(feature = "gpu", tv))]
+use crate::gm::flat::Point;
 use crate::{
     deps::refs::{
         Weak,
         vec::{WeakVec, WeakVecHelper},
     },
-    gm::flat::Point,
     ui::{Touch, View, ViewData, WeakView, view::ViewSubviews},
 };
 
 pub(crate) trait Scrollable: View {
     fn __process_scroll_touch(&mut self, touch: Touch) -> bool;
+    /// A wheel or the focus ring moved it.
+    #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point);
 
     /// A finger on it moves it sideways, so it starts no `SideSwipe`.
@@ -36,6 +39,7 @@ pub(crate) trait Scrollable: View {
     /// A scroll the engine asks for itself, like the focus ring. Each
     /// axis has to move by its own delta, so it skips the rule that
     /// sends a plain wheel sideways in a view with no vertical range.
+    #[cfg(any(feature = "gpu", tv))]
     fn __scroll_by(&mut self, delta: Point) {
         self.__process_wheel_scroll(delta);
     }

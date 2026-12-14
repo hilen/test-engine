@@ -1,5 +1,6 @@
 use super::floating::{layer_root, move_under};
 #[cfg(feature = "gpu")]
+#[cfg(tv)]
 use crate::ui::Focus;
 use crate::{
     self as hilen,
@@ -241,8 +242,10 @@ impl DropDown {
         {
             return false;
         }
+        #[cfg(tv)]
         let ring_shown = Focus::focused().is_ok();
         drop.close();
+        #[cfg(tv)]
         if ring_shown {
             Focus::set(drop.button.weak_view());
         }

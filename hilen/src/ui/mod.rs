@@ -3,6 +3,7 @@ mod accessibility;
 mod code_highlighter;
 #[cfg(feature = "gpu")]
 pub(crate) mod damage;
+#[cfg(tv)]
 mod focus;
 mod gradient;
 mod hover;
@@ -78,12 +79,16 @@ pub use ui_proc::*;
 pub use self::code_highlighter::{CodeHighlighter, CodeRuns};
 #[cfg(feature = "design")]
 pub use self::design::{DesignError, add_design_file, build_design, design_files};
+#[cfg(tv)]
+pub(crate) use self::focus::FocusData;
+#[cfg(tv)]
+pub use self::focus::{Focus, FocusDirection, ViewFocus};
+pub(crate) use self::touch_layer::*;
 #[cfg(feature = "gpu")]
 pub use self::ui_drawer::{DrawsItself, UIDrawer};
 pub use self::{
     accessibility::{Accessibility, AccessibleNode, AccessibleRole, ViewAccessibility},
     drag_drop::{Drag, DragStart, DropEvent},
-    focus::{Focus, FocusDirection, ViewFocus},
     gradient::*,
     hover::*,
     images::*,
@@ -110,7 +115,6 @@ pub use self::{
     width_class::WidthClass,
     with_header::*,
 };
-pub(crate) use self::{focus::FocusData, touch_layer::*};
 #[cfg(feature = "gpu")]
 pub use crate::window::PolygonMode;
 pub use crate::{

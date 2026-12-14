@@ -34,6 +34,7 @@ impl InspectService {
         from_main(move || {
             for key in keys {
                 Keys::set(key, false);
+                #[cfg(tv)]
                 if let Some(named) = named_key(key) {
                     Input::on_key_up(named);
                 }

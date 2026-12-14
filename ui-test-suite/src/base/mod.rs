@@ -40,15 +40,26 @@ mod inspect_tool_button;
 /// Only a desktop has a second window, `AppWindow`.
 #[cfg(desktop)]
 mod inspect_window;
+/// The key focus ring is built only for a TV, see the `tv` feature of hilen.
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_long_press;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_menu;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_modal;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_pointer;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_pointer_menu;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_tab;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_table;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_tooltip;
+#[cfg(any(feature = "tv", tvos))]
 mod key_focus_tooltip_above;
 mod keymap;
 mod keymap_alt;

@@ -1,3 +1,5 @@
+#[cfg(any(feature = "gpu", tv))]
+use crate::ui::UIManager;
 use crate::{
     self as hilen,
     deps::{
@@ -8,10 +10,11 @@ use crate::{
         ToF32,
         flat::{Point, Rect},
     },
-    ui::{Pinch, Scrollable, Setup, Touch, TouchStack, UIManager, View, ViewTouch, view},
+    ui::{Pinch, Scrollable, Setup, Touch, TouchStack, View, ViewTouch, view},
 };
 
 /// One wheel notch is 60 pixels, that zooms by about an eighth.
+#[cfg(any(feature = "gpu", tv))]
 const WHEEL_ZOOM: f32 = 0.002;
 
 const MIN_ZOOM: f32 = 0.1;
@@ -195,6 +198,7 @@ impl Scrollable for CanvasView {
         true
     }
 
+    #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point) {
         let cursor = self.__base_view().local_point(UIManager::cursor_position());
         self.zoom_at(cursor, (delta.y * WHEEL_ZOOM).exp());

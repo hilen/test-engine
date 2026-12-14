@@ -125,6 +125,7 @@ impl InspectService {
                                 {
                                     Input::on_char(typed, None);
                                 }
+                                #[cfg(tv)]
                                 Input::on_key_up(key);
                             }
                         }

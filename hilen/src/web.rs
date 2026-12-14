@@ -188,6 +188,7 @@ pub(crate) fn touch_is_main_input() -> bool {
 
 /// An LG TV. It names webOS in its user agent, the C1 with a zero for the
 /// letter o, `Web0S`.
+#[cfg(tv)]
 pub(crate) fn is_webos() -> bool {
     web_sys::window()
         .and_then(|window| window.navigator().user_agent().ok())

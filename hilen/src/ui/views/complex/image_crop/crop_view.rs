@@ -9,6 +9,10 @@ use super::{
     frame::{CropFrame, MAX_ZOOM},
     pixels,
 };
+#[cfg(tv)]
+use crate::ui::Focus;
+#[cfg(any(feature = "gpu", tv))]
+use crate::ui::View;
 use crate::{
     self as hilen,
     deps::{
@@ -23,8 +27,8 @@ use crate::{
     },
     image::Image,
     ui::{
-        DrawingView, Focus, ImageView, NamedKey, Pinch, Scrollable, Setup, Touch, TouchStack, UIEvents,
-        UIManager, View, ViewData, ViewFrame, ViewTouch,
+        DrawingView, ImageView, NamedKey, Pinch, Scrollable, Setup, Touch, TouchStack, UIEvents, UIManager,
+        ViewData, ViewFrame, ViewTouch,
     },
 };
 
@@ -34,6 +38,7 @@ static NEXT_IMAGE: AtomicU64 = AtomicU64::new(0);
 /// The dark room around the mask, so the player sees what is left out.
 const MARGIN: f32 = 20.0;
 /// One wheel notch is 60 pixels, that zooms by about an eighth.
+#[cfg(any(feature = "gpu", tv))]
 const WHEEL_ZOOM: f32 = 0.002;
 /// How far 1 press of an arrow moves the photo, in points.
 const KEY_STEP: f32 = 10.0;
@@ -292,6 +297,7 @@ impl ImageCropView {
             return;
         }
         self.keys_held = held;
+        #[cfg(tv)]
         if held {
             Focus::hold_keys(self.weak_view());
         } else {
@@ -327,6 +333,7 @@ impl ImageCropView {
             NamedKey::ArrowDown => Point::new(0.0, KEY_STEP),
             NamedKey::Enter => {
                 self.set_keys_held(false);
+                #[cfg(tv)]
                 Focus::set(self.weak_view());
                 return;
             }
@@ -383,6 +390,7 @@ impl Scrollable for ImageCropView {
         true
     }
 
+    #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point) {
         let cursor = self.__base_view().local_point(UIManager::cursor_position());
         let at = cursor - self.middle();

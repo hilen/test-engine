@@ -403,6 +403,7 @@ impl SceneManager {
 
     /// A scene runs and uses the arrow keys itself, see
     /// `SceneSetup::takes_keys`.
+    #[cfg(tv)]
     pub(crate) fn takes_keys() -> bool {
         SELF.scene.as_ref().is_some_and(|scene| scene.__internal_takes_keys())
     }

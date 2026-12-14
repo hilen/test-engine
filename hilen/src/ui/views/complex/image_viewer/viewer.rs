@@ -2,6 +2,8 @@ use log::info;
 use ui_proc::view;
 
 use super::{ImageViewerPage, button::ViewerButton};
+#[cfg(tv)]
+use crate::ui::ViewFocus;
 use crate::{
     self as hilen,
     deps::{refs::Weak, vents::OnceEvent},
@@ -13,8 +15,8 @@ use crate::{
     image::Image,
     ui::{
         CanvasView, Container, ContextMenu, ImageMode, ImageView, Label, MenuItem, ModalView, NamedKey,
-        Setup, TextAlignment, Touch, TouchStack, UIColor, UIImages, UIManager, ViewData, ViewFocus,
-        ViewFrame, ViewSubviews, ViewTouch,
+        Setup, TextAlignment, Touch, TouchStack, UIColor, UIImages, UIManager, ViewData, ViewFrame,
+        ViewSubviews, ViewTouch,
     },
 };
 
@@ -223,9 +225,12 @@ impl Setup for ImageViewer {
 
         // Arrows move the key focus ring while a view can take it, here
         // they step. Escape and the arrows do what the buttons do.
-        self.canvas.set_key_focus(false);
-        for button in [self.previous, self.next, self.close] {
-            button.set_key_focus(false);
+        #[cfg(tv)]
+        {
+            self.canvas.set_key_focus(false);
+            for button in [self.previous, self.next, self.close] {
+                button.set_key_focus(false);
+            }
         }
         UIManager::keymap().add(self, NamedKey::ArrowLeft, move || self.key_step(false));
         UIManager::keymap().add(self, NamedKey::ArrowRight, move || self.key_step(true));

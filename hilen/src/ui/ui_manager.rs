@@ -123,6 +123,7 @@ impl UIManager {
     /// 25000 views of a menu, see `depth_order::DEPTH_STEP`.
     pub(crate) const TOAST_Z_OFFSET: f32 = 0.34;
     /// The focus ring is in front of a toast.
+    #[cfg(tv)]
     pub(crate) const RING_Z_OFFSET: f32 = 0.33;
     pub const DEBUG_Z_OFFSET: f32 = 0.3;
 

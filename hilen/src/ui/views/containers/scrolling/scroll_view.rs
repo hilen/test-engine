@@ -1,5 +1,7 @@
 use std::ops::{DerefMut, Neg};
 
+#[cfg(any(feature = "gpu", tv))]
+use crate::ui::Input;
 use crate::{
     self as hilen,
     deps::{
@@ -12,7 +14,7 @@ use crate::{
         flat::{Point, Size},
     },
     ui::{
-        Container, DynamicColor, Input, NO_TOUCH_ID, Scrollable, Setup, TextSelection, Touch, TouchStack,
+        Container, DynamicColor, NO_TOUCH_ID, Scrollable, Setup, TextSelection, Touch, TouchStack,
         UIAnimation, UIEvent, UIManager, View, ViewCallbacks, ViewData, ViewFrame, ViewSubviews, view,
         view::depth_order, views::containers::scrolling::ScrollContent,
     },
@@ -272,6 +274,7 @@ impl ScrollView {
     }
 
     /// The same test `on_scroll` uses to refuse a vertical scroll.
+    #[cfg(any(feature = "gpu", tv))]
     fn has_vertical_range(&self) -> bool {
         self.content.content_size.height > self.content.height()
     }
@@ -607,6 +610,7 @@ impl Scrollable for ScrollView {
         self.takes_wheel_y(delta.y) || (delta.x != 0.0 && self.__takes_wheel_x(delta.x))
     }
 
+    #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point) {
         // A plain mouse wheel has only the vertical delta. Over a view
         // that can move only sideways it would do nothing, so it moves
@@ -619,6 +623,7 @@ impl Scrollable for ScrollView {
         self.__scroll_by(delta);
     }
 
+    #[cfg(any(feature = "gpu", tv))]
     fn __scroll_by(&mut self, delta: Point) {
         // A mouse with no side wheel scrolls sideways with Shift held.
         // macOS turns that into a sideways delta by itself, the other

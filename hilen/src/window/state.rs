@@ -380,6 +380,15 @@ impl State {
         if let Some(handler) = frame_control::presented_handler() {
             wgpu_hal::metal::on_next_presented(handler);
         }
+        // A Wayland compositor answers a frame only while it shows the
+        // window, and the vsync present waits for that answer with no time
+        // limit. With this winit holds the next redraw until the answer
+        // came, so a window on another workspace draws nothing and the main
+        // thread never blocks in the driver.
+        #[cfg(linux)]
+        if let Some(window) = Window::winit_window() {
+            window.pre_present_notify();
+        }
         Window::queue().present(surface_texture);
         #[cfg(wasm)]
         crate::web_visit::frame();

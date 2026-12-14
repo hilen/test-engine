@@ -1,7 +1,16 @@
 # Key focus
 
-A TV remote and a keyboard drive the UI with the arrow keys. The code is
-`hilen/src/ui/focus.rs`. An app writes nothing for it.
+A TV remote drives the UI with the arrow keys. The code is `hilen/src/ui/focus.rs`. An
+app writes nothing for it.
+
+The ring is built only for a TV. tvOS has it with no feature, and the `tv` feature of
+hilen turns it on for an LG TV, which `make webos` does, see `web/webos.py` of the build
+repo. The cfg is `tv`, set in `hilen/build.rs`. Every other build has no `Focus`, no
+`ViewFocus` and no `FocusDirection`, so a keyboard of a computer or a phone moves no ring,
+and Tab, the arrows and Enter reach the keymap and the view that has the keys, like a
+terminal. `takes_keys` of a level and a scene stays on every target, the `#[level]` and
+`#[scene]` macros call it from the crate of the app, which cannot see that cfg. Only a TV
+build reads it.
 
 - An arrow key moves a ring to the nearest view in that direction. Enter taps the view
   under the ring, with a began touch at its middle when the key goes down and the ended
@@ -50,7 +59,8 @@ A TV remote and a keyboard drive the UI with the arrow keys. The code is
   view is hidden or under another touch layer. `FileBrowser` does it after a press
   on its list, see [file-browser.md](file-browser.md).
 - A `ContextMenu` panel takes touches for its padding and keeps the ring off itself, the
-  ring walks its rows, test `Key focus menu`. Before, the arrow below a row went to the
+  ring walks its rows, test `Key focus menu`. With no ring a menu walks its own rows, see
+  The keys of a menu below. Before, the arrow below a row went to the
   middle of the whole panel when a separator stood between the rows.
 - The ring that rests on a view with a tooltip shows it, after the delay of a resting
   cursor, under the view, see `Tooltip::focus_changed`. It goes when the ring moves on
@@ -157,6 +167,17 @@ tests in `keymap.rs`.
 The ring is one of the app views, its frame is counted from where they start, below
 the status bar of a phone, the test is `Focus ring place`.
 
+## The keys of a menu
+
+`ContextMenu` keeps a mark on 1 row, `context_menu/keys.rs`. Up and Down move it over
+the rows that can be picked and skip a line and a disabled row, the ends hold. Enter
+picks the marked row. The pointer moves the same mark, so the keys go on from the row
+under it. The keys are `Keymap::take` bindings, so a view under the menu, like the code
+editor that opened it, does not move with them. `mark_first` marks the first row of a
+menu a key opened, so Enter alone picks it. In a TV build the keys step back while the
+ring is on and the ring walks the rows. The test is `Context menu keys`, it turns the
+ring off in a TV build.
+
 ## A view that reads the keys itself
 
 A view like a terminal takes every key. It subscribes to `UIEvents::keyboard_input`
@@ -166,8 +187,8 @@ The keys are meant for it only while it is the selected view: a press on a view 
 touch on selects it, `ViewTouch::select` does the same with no press, when its page
 opens, and a field that is focused or `UIManager::unselect_view` takes the selection
 away. So it checks `is_selected` before it takes a key. `View select` is the test.
-A named key the focus ring takes never reaches it, such an app turns the ring off
-with `Focus::set_enabled(false)`. `KeyCombo::cmd` takes Ctrl for Cmd on every system,
+In a TV build a named key the focus ring takes never reaches it, such an app turns the
+ring off there with `Focus::set_enabled(false)`. Every other build has no ring. `KeyCombo::cmd` takes Ctrl for Cmd on every system,
 and Ctrl with a letter is a key of a shell. A binding that must leave Ctrl to such a
 view uses `KeyCombo::app`, and `Keymap::take` keeps its press away from the view.
 
@@ -175,6 +196,6 @@ On a phone such a view has no keys until it asks for the screen keyboard, from a
 with `ScreenKeyboard::open_for`, see [screen-keyboard.md](screen-keyboard.md).
 
 The tests are `Key focus`, `Key focus table`, `Key focus modal`, `Key focus long
-press`, `Key focus pointer`, `Key focus pointer menu`, `Drop down escape` and `Navigation escape`. The scoring has unit tests in `focus.rs`. The remote
+press`, `Key focus pointer`, `Key focus pointer menu`, `Drop down escape` and `Navigation escape`. The scoring has unit tests in `focus.rs`. The tests of the ring run where it is built: on tvOS, and in the desktop runner `ui-test`, which turns the `tv` feature of `ui-test-suite` on. `scene-test` turns on the same feature of `scene-test-suite` for `Scene leaves keys`, and `level-test` turns on `hilen/tv` for `Level leaves keys`. The demo on a phone or in a browser has none of them. `Drop down escape` and `Code editor menu` run on every platform and check the ring only where it is built. The remote
 of an Apple TV drives it in the simulator, see [tvos.md](tvos.md). The Magic Remote
 of an LG C1 drove a menu on 2026-11-07.

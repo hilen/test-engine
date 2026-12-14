@@ -622,9 +622,10 @@ centered sits over it, a damage number or a name over a node. Both are `None` fo
 point behind the camera, so the view can hide. A scene test puts such views over its
 scene in `SceneTest::overlay`, which runs in the test and in presentation.
 
-A scene takes the arrow keys and Enter, so the key focus is off while it runs. A scene
-that only draws behind the views answers false in `SceneSetup::takes_keys`, see
-[focus.md](focus.md).
+In a TV build a scene takes the arrow keys and Enter, so the key focus ring is off while
+it runs. A scene that only draws behind the views answers false in
+`SceneSetup::takes_keys`, see [focus.md](focus.md). Other builds have no ring and read no
+`takes_keys`.
 
 ## Player
 

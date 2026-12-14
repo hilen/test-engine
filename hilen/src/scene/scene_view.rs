@@ -236,6 +236,7 @@ impl Scrollable for SceneView {
         true
     }
 
+    #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point) {
         self.zoom((-delta.y * WHEEL_ZOOM).exp());
     }

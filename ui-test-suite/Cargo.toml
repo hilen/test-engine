@@ -5,6 +5,9 @@ version.workspace = true
 name = "ui-test-suite"
 
 [features]
+# The tests of the key focus ring, which only a TV build has. tvOS runs
+# them with no feature, the desktop runner turns this on.
+tv = ["hilen/tv"]
 # The video playback test, on wherever a consumer turns `hilen/video` on.
 video = ["hilen/video"]
 

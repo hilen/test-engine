@@ -16,13 +16,15 @@ use super::WINDOW_READY;
 use super::{AppRunner, CURSOR_POSITION, damage};
 #[cfg(feature = "scene")]
 use crate::scene_drawer::SceneDrawer;
+#[cfg(tv)]
+use crate::ui::Focus;
 use crate::{
     deps::hreads::invoke_dispatched,
     gm::flat::{Point, Size},
     pipelines::Pipelines,
     ui::{
-        Cursor, ElementState, Focus, Hover, Input, MouseButton, NamedKey, ScreenKeyboard, Theme, Touch,
-        TouchEvent, TouchSource, UIDrawer, UIEvents, UIManager, ViewData, ViewFrame, ViewSubviews, WeakView,
+        Cursor, ElementState, Hover, Input, MouseButton, NamedKey, ScreenKeyboard, Theme, Touch, TouchEvent,
+        TouchSource, UIDrawer, UIEvents, UIManager, ViewData, ViewFrame, ViewSubviews, WeakView,
         damage::Damage, key_latin, latin_candidate, privacy_cover,
     },
     window::{RenderFrame, Theme as OsTheme, Window, slots, winit_keys},
@@ -138,6 +140,7 @@ impl crate::window::WindowEvents for AppRunner {
         // re-picks.
         #[cfg(any(desktop, wasm))]
         Hover::after_layout();
+        #[cfg(tv)]
         Focus::update();
     }
 
@@ -145,6 +148,7 @@ impl crate::window::WindowEvents for AppRunner {
         UIDrawer::update();
         #[cfg(any(desktop, wasm))]
         Hover::after_layout();
+        #[cfg(tv)]
         Focus::update();
     }
 
@@ -296,6 +300,7 @@ impl crate::window::WindowEvents for AppRunner {
         }
 
         if !event.state.is_pressed() {
+            #[cfg(tv)]
             if let Some(key) = named {
                 Input::on_key_up(key);
             }

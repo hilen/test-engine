@@ -1,11 +1,13 @@
 use anyhow::{Result, ensure};
+#[cfg(any(feature = "tv", tvos))]
+use hilen::ui::Focus;
 use hilen::{
     OnceEvent,
     dispatch::{from_main, wait_for_next_frame},
     refs::Weak,
     ui::{
-        BLACK, Button, Focus, Label, ModalView, NamedKey, Setup, Size, TextDropDown, UIColor, ViewData,
-        ViewFrame, ViewTest, WHITE, view,
+        BLACK, Button, Label, ModalView, NamedKey, Setup, Size, TextDropDown, UIColor, ViewData, ViewFrame,
+        ViewTest, WHITE, view,
     },
     ui_test::{checkpoint, inject_named_key, inject_touches},
 };
@@ -62,8 +64,9 @@ impl ModalView<(), Option<String>> for EscapeListForm {
     }
 }
 
-/// Escape with the list of a drop down open closes only the list, with the
-/// keys of a remote and with a pointer. The next Escape closes the modal.
+/// Escape with the list of a drop down open closes only the list, with a
+/// pointer and, on a TV, with the keys of a remote. The next Escape closes
+/// the modal.
 #[view]
 struct DropDownEscape {
     #[init]
@@ -94,6 +97,7 @@ fn list_open(form: Weak<EscapeListForm>) -> bool {
     from_main(move || form.drop.is_opened())
 }
 
+#[cfg(any(feature = "tv", tvos))]
 fn ring_on_box(form: Weak<EscapeListForm>) -> bool {
     from_main(move || {
         let ring = Focus::focused();
@@ -103,55 +107,66 @@ fn ring_on_box(form: Weak<EscapeListForm>) -> bool {
 
 impl ViewTest for DropDownEscape {
     fn perform_test(_: Weak<Self>) -> Result<()> {
-        let form = open_form();
-        press(NamedKey::ArrowRight);
-        ensure!(
-            ring_on_box(form),
-            "the first key did not show the ring on the box"
-        );
-        press(NamedKey::Enter);
-        ensure!(list_open(form), "Enter did not open the list");
-        press(NamedKey::ArrowDown);
-        press(NamedKey::ArrowDown);
-        ensure!(!ring_on_box(form), "the arrows did not walk into the list");
-        checkpoint("the list is open with the ring on a row")?;
-
-        press(NamedKey::Escape);
-        ensure!(
-            from_main(move || form.is_ok()),
-            "Escape closed the form with the list"
-        );
-        ensure!(!list_open(form), "Escape left the list open");
-        ensure!(ring_on_box(form), "the ring did not go back to the box");
-        checkpoint("Escape closed only the list, the ring is back on the box")?;
-
-        press(NamedKey::Escape);
-        ensure!(
-            from_main(move || form.is_null()),
-            "the second Escape left the form open"
-        );
-        checkpoint("the second Escape closed the form")?;
-
-        let form = open_form();
-        let center = from_main(move || form.drop.absolute_frame().center());
-        let (x, y) = (center.x, center.y);
-        inject_touches(format!("{x} {y} m\n{x} {y} b\n{x} {y} e"));
-        wait_for_next_frame();
-        ensure!(list_open(form), "the tap did not open the list");
-        checkpoint("a pointer opened the list, no ring shows")?;
-
-        press(NamedKey::Escape);
-        ensure!(
-            from_main(move || form.is_ok()),
-            "Escape closed the form after a tap"
-        );
-        ensure!(!list_open(form), "Escape left the list open after a tap");
-        ensure!(from_main(|| Focus::focused().is_null()), "Escape showed a ring");
-        checkpoint("Escape closed only the list, still no ring")?;
-
-        press(NamedKey::Escape);
-        ensure!(from_main(move || form.is_null()), "the form stayed open");
-
-        Ok(())
+        #[cfg(any(feature = "tv", tvos))]
+        with_the_ring()?;
+        with_a_pointer()
     }
+}
+
+#[cfg(any(feature = "tv", tvos))]
+fn with_the_ring() -> Result<()> {
+    let form = open_form();
+    press(NamedKey::ArrowRight);
+    ensure!(
+        ring_on_box(form),
+        "the first key did not show the ring on the box"
+    );
+    press(NamedKey::Enter);
+    ensure!(list_open(form), "Enter did not open the list");
+    press(NamedKey::ArrowDown);
+    press(NamedKey::ArrowDown);
+    ensure!(!ring_on_box(form), "the arrows did not walk into the list");
+    checkpoint("the list is open with the ring on a row")?;
+
+    press(NamedKey::Escape);
+    ensure!(
+        from_main(move || form.is_ok()),
+        "Escape closed the form with the list"
+    );
+    ensure!(!list_open(form), "Escape left the list open");
+    ensure!(ring_on_box(form), "the ring did not go back to the box");
+    checkpoint("Escape closed only the list, the ring is back on the box")?;
+
+    press(NamedKey::Escape);
+    ensure!(
+        from_main(move || form.is_null()),
+        "the second Escape left the form open"
+    );
+    checkpoint("the second Escape closed the form")?;
+    Ok(())
+}
+
+fn with_a_pointer() -> Result<()> {
+    let form = open_form();
+    let center = from_main(move || form.drop.absolute_frame().center());
+    let (x, y) = (center.x, center.y);
+    inject_touches(format!("{x} {y} m\n{x} {y} b\n{x} {y} e"));
+    wait_for_next_frame();
+    ensure!(list_open(form), "the tap did not open the list");
+    checkpoint("a pointer opened the list, no ring shows")?;
+
+    press(NamedKey::Escape);
+    ensure!(
+        from_main(move || form.is_ok()),
+        "Escape closed the form after a tap"
+    );
+    ensure!(!list_open(form), "Escape left the list open after a tap");
+    #[cfg(any(feature = "tv", tvos))]
+    ensure!(from_main(|| Focus::focused().is_null()), "Escape showed a ring");
+    checkpoint("Escape closed only the list, still no ring")?;
+
+    press(NamedKey::Escape);
+    ensure!(from_main(move || form.is_null()), "the form stayed open");
+
+    Ok(())
 }

@@ -11,6 +11,7 @@ mod context_menu_arrow;
 mod context_menu_badges;
 mod context_menu_below;
 mod context_menu_icons;
+mod context_menu_keys;
 mod context_menu_reopen;
 mod context_menu_style;
 mod dialog_style;

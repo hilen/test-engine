@@ -297,6 +297,7 @@ pub fn inject_layout_key(typed: char, code: Code) {
 pub fn inject_named_key(key: NamedKey) {
     from_main(move || {
         Input::on_key(key);
+        #[cfg(tv)]
         Input::on_key_up(key);
     });
     human_pause_key();
@@ -312,6 +313,7 @@ pub fn inject_held_key(key: NamedKey, seconds: f32, repeats: usize) {
     }
     sleep(Duration::from_secs_f32(seconds));
     wait_for_next_frame();
+    #[cfg(tv)]
     from_main(move || Input::on_key_up(key));
     human_pause_key();
 }

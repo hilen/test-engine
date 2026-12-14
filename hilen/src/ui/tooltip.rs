@@ -42,6 +42,7 @@ struct State {
     shown:   WeakView,
     /// The pending or shown tooltip is the one of the view under the focus
     /// ring, not under the cursor.
+    #[cfg(tv)]
     of_ring: bool,
 }
 
@@ -68,10 +69,11 @@ impl Tooltip {
             return;
         }
 
-        Self::wait_for(view, false);
+        Self::wait_for(view);
     }
 
     /// The focus ring moved onto `view`, a null view when it hid.
+    #[cfg(tv)]
     pub(crate) fn focus_changed(view: WeakView) {
         let state = STATE.get_mut();
         // The cursor may rest on another view, its tooltip stays.
@@ -84,13 +86,12 @@ impl Tooltip {
             return;
         }
 
-        Self::wait_for(view, true);
+        Self::wait_for(view);
+        STATE.get_mut().of_ring = true;
     }
 
-    fn wait_for(view: WeakView, of_ring: bool) {
-        let state = STATE.get_mut();
-        state.pending = view;
-        state.of_ring = of_ring;
+    fn wait_for(view: WeakView) {
+        STATE.get_mut().pending = view;
         let generation = GENERATION.load(Ordering::Relaxed);
         // The delay runs as queued work, which runs as the main window. The
         // state is kept per window, so it goes back to the window it began
@@ -113,12 +114,14 @@ impl Tooltip {
             return;
         }
 
+        #[cfg(tv)]
         if STATE.of_ring {
             let frame = *pending.absolute_frame();
-            Self::show_at(pending, Point::new(frame.x(), frame.max_y() + VIEW_GAP), true);
-        } else {
-            Self::show(pending, UIManager::cursor_position());
+            Self::show_at(pending, Point::new(frame.x(), frame.max_y() + VIEW_GAP));
+            STATE.get_mut().of_ring = STATE.shown.is_ok();
+            return;
         }
+        Self::show(pending, UIManager::cursor_position());
     }
 
     /// `at` is an absolute screen position in points, the floating view
@@ -126,14 +129,14 @@ impl Tooltip {
     /// above the source view, see `show_at`, and it slides sideways back
     /// inside the screen.
     pub(crate) fn show(source: WeakView, at: Point) {
-        Self::show_at(source, at + CURSOR_OFFSET, false);
+        Self::show_at(source, at + CURSOR_OFFSET);
     }
 
     /// `corner` is where the top left corner of the floating view goes.
     /// When the view would go past the bottom of the screen, it goes above
     /// the source view instead. Only sliding it up would put it over the
     /// view the pointer rests on, like a button in the bottom corner.
-    fn show_at(source: WeakView, corner: Point, of_ring: bool) {
+    fn show_at(source: WeakView, corner: Point) {
         Self::hide();
 
         let Some(content) = &source.__base_view().tooltip else {
@@ -182,9 +185,7 @@ impl Tooltip {
             *rect = Rect::new(x.round(), y.round(), width, height);
         });
 
-        let state = STATE.get_mut();
-        state.shown = view;
-        state.of_ring = of_ring;
+        STATE.get_mut().shown = view;
     }
 
     pub fn hide() {
@@ -192,7 +193,10 @@ impl Tooltip {
 
         let state = STATE.get_mut();
         state.pending = WeakView::default();
-        state.of_ring = false;
+        #[cfg(tv)]
+        {
+            state.of_ring = false;
+        }
 
         let mut shown = state.shown;
         state.shown = WeakView::default();

@@ -602,8 +602,11 @@ impl ApplicationHandler<UserEvent> for AppHandler {
             // A covered window draws no frame, and a frame is where queued
             // callbacks run, so they run here instead. Else a background
             // thread blocked in `from_main` waits until the window shows.
+            // A Wayland compositor never says a window is covered, it only
+            // holds back the next frame, see `State::present`, so on Linux
+            // every wake runs them.
             UserEvent::Wake => {
-                if crate::window::occluded() {
+                if cfg!(linux) || crate::window::occluded() {
                     run_queued();
                 }
             }
