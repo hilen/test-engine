@@ -36,11 +36,18 @@ pub(crate) struct StartQuery {
     pub platform:  String,
     #[serde(default)]
     pub version:   String,
+    /// The port of `127.0.0.1` a native app listens on for its code.
+    pub port:      Option<u16>,
+    /// Set for an app that is a page of this server.
+    pub page:      Option<String>,
 }
 
+/// The poll needs the code that came back to the app, see
+/// `auth/hand_back.rs`. A poll with the verifier alone is refused.
 #[derive(Debug, Deserialize)]
 pub(crate) struct PollRequest {
     pub verifier: String,
+    pub code:     String,
 }
 
 #[derive(Debug, Serialize)]
@@ -94,14 +101,19 @@ mod test {
     use anyhow::Result;
     use serde_json::{from_str, to_string};
 
-    use super::{PollResponse, RefreshRequest, RefreshResponse, Role, StartQuery};
+    use super::{PollRequest, PollResponse, RefreshRequest, RefreshResponse, Role, StartQuery};
 
     #[test]
     fn request_shapes() -> Result<()> {
         let start: StartQuery = from_str(r#"{"challenge":"c","key":"k","role":"main"}"#)?;
         assert_eq!((start.role, start.platform.as_str()), (Role::Main, ""));
+        assert_eq!((start.port, start.page), (None, None));
         assert_eq!(Role::of(start.role.name()), Role::Main);
         assert_eq!(Role::of("linked"), Role::Linked);
+
+        let poll: PollRequest = from_str(r#"{"verifier":"v","code":"c"}"#)?;
+        assert_eq!((poll.verifier.as_str(), poll.code.as_str()), ("v", "c"));
+        assert!(from_str::<PollRequest>(r#"{"verifier":"v"}"#).is_err());
 
         let refresh: RefreshRequest = from_str(r#"{"refresh_token":"r"}"#)?;
         assert_eq!(

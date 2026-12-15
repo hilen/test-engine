@@ -5,9 +5,9 @@
 #[cfg(android)]
 pub(crate) mod android_jni;
 pub(crate) mod app_activity;
-#[cfg(feature = "login")]
-// A page in a browser logs in within its own tab, see `same_tab` of the login.
-#[cfg(not_wasm)]
+// A page in a browser logs in within its own tab, see `same_tab` of the
+// login. The Google access sign in opens its page here on every platform.
+#[cfg(any(all(feature = "login", not_wasm), feature = "google-access"))]
 pub(crate) mod browser_sheet;
 mod clipboard;
 mod file_manager;

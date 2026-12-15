@@ -85,6 +85,8 @@ pub mod global_keys;
 pub mod gm;
 #[cfg(feature = "google-access")]
 pub mod google_access;
+#[cfg(any(feature = "login", feature = "google-access"))]
+mod hand_back;
 pub mod image;
 pub mod inspect;
 #[cfg(feature = "intents")]

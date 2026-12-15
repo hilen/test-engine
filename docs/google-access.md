@@ -23,12 +23,15 @@ backend, and every refresh token works on every device.
 
 1. The app makes a random verifier and an X25519 key pair, both for this one
    sign in. It opens `<server>/google/start` with the SHA-256 of the verifier,
-   the public key and the role, `main` or `linked`.
+   the public key, the role, `main` or `linked`, and its way back, `port=` or
+   `page=1`. A link with no way back gets a 400.
 2. The server sends the browser to Google with the scopes of that role, then
    trades the code Google sends back for tokens.
 3. The server seals the tokens for the public key at once and keeps only the
-   sealed text, until the app picks it up. The app polls `/google/poll` with the
-   verifier and opens the text with its private key.
+   sealed text, until the app picks it up. It gives a one time code back to the
+   app instance that started the sign in, see "The way back" below. The app
+   polls `/google/poll` with the verifier and that code and opens the text with
+   its private key.
 4. To renew an access token the app posts its refresh token to
    `/google/refresh`. The server adds the client secret, asks Google, answers
    and forgets both tokens. A 401 means Google no longer takes the refresh
@@ -46,6 +49,35 @@ browser. The server test opens with the real device code.
 What this gives: a copy of the server database, its disk and its secrets holds
 no token. What it does not give: a person who controls the running server can
 read a token while it passes through a refresh.
+
+## The way back
+
+Whoever made a start link holds its verifier and its private key. If the
+verifier alone opened the poll, a person could make a link of their own, send it
+to somebody, and read the tokens of that somebody once they sign in. The token
+of a main account also reads the Drive folder with the refresh tokens of the
+linked accounts. So the sign in ends the way the login ends, see "The way back"
+in [login.md](login.md). Both use `hilen/src/hand_back.rs` and
+`hilen-server/src/auth/hand_back.rs`.
+
+- A native app listens on a free port of `127.0.0.1`. The last page of the
+  server sends the browser there with the code, and the app sends it on to
+  `/google/done`.
+- On an iPhone the page opens in the browser sheet of the login, so the app
+  stays awake for its port. A user who closes the sheet ends the wait like a
+  cancel.
+- A page in a browser opens the sign in in a new tab. The last page writes the
+  code into `localStorage` of the origin of the server, and the first tab reads
+  it there. So the page has to come from that origin, `sign_in` gives an error
+  on another one.
+- Only the SHA-256 of the code is kept, in `google_pending.finish_hash` of the
+  second migration. A code goes with its own challenge only and works once. A
+  poll with the verifier alone gets a 422, a wrong code gets `pending`.
+- An app and its backend update together. A new backend refuses the start link
+  of an older app, and an older backend gives a new app no code, its wait ends
+  after 10 minutes.
+- Not proven on a device yet: the sheet on an iPhone, the port on Android, and
+  the code across 2 tabs of a real browser.
 
 ## The server
 
@@ -171,10 +203,14 @@ in a file sealed like the session. Why a Mac never asks its Keychain is in
 
 - `hilen-server`: `google_access::test` runs the whole flow against a stand in
   for Google, on SQLite and, with `HILEN_TEST_POSTGRES_URL`, on Postgres. It
-  proves that no token is readable in any column.
+  proves that no token and no code is readable in any column.
+  `a_poll_with_the_verifier_alone_gets_no_tokens`,
+  `a_poll_with_the_verifier_and_the_code_gets_the_tokens` and
+  `a_code_works_only_once` run the way back on SQLite.
 - `hilen`: `client::test` runs the real client against the real routes, with
-  `hilen-server` as a dev dependency. `accounts_test` plays 2 devices against
-  a stand in for the Drive folder, for the accounts file and an app file.
+  `hilen-server` as a dev dependency. The same 3 tests run there, with the code
+  that comes back to the real port. `accounts_test` plays 2 devices against a
+  stand in for the Drive folder, for the accounts file and an app file.
 - No test asks the real Google. Run them with
   `cargo test -p hilen --features google-access google_access`.
 - `hilen-session`: `cargo test -p hilen-session --features keychain,device-key`

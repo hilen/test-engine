@@ -11,8 +11,9 @@ use sha2::{Digest, Sha256};
 use crate::{
     AppError,
     auth::{
-        routes::{is_challenge, page},
-        session::new_token,
+        hand_back::HandBack,
+        routes::{Finished, done, hand_back_page, is_challenge, page},
+        session::{hash, new_token},
     },
     google_access::{
         GoogleAccessState, google, seal, store,
@@ -31,9 +32,13 @@ const LABEL_LEN: usize = 32;
 ///
 /// - `GET /google/start?challenge=&key=&role=` sends the browser on to Google.
 ///   `role` is `main` or `linked`, `platform` and `version` are optional and
-///   kept for metrics.
+///   kept for metrics. With `&port=` the end of the sign in goes back to an app
+///   that listens on that port of `127.0.0.1`, with `&page=1` to a page of this
+///   server, see `auth/hand_back.rs`. A link with neither is refused.
 /// - `GET /google/callback` is where Google sends it back.
-/// - `POST /google/poll` hands the waiting app its sealed tokens, once.
+/// - `GET /google/done` is the last page a person sees.
+/// - `POST /google/poll` hands the waiting app its sealed tokens, once, for the
+///   verifier and the code that came back to the app.
 /// - `POST /google/refresh` renews an access token, 401 when Google no longer
 ///   takes the refresh token and the user has to sign in again.
 /// - `POST /google/revoke` ends a token at Google.
@@ -41,6 +46,7 @@ pub fn google_access_routes<S>(state: GoogleAccessState) -> Router<S> {
     Router::new()
         .route("/google/start", get(start))
         .route("/google/callback", get(callback))
+        .route("/google/done", get(done_page))
         .route("/google/poll", post(poll))
         .route("/google/refresh", post(refresh))
         .route("/google/revoke", post(revoke))
@@ -63,11 +69,19 @@ async fn start(
     seal::device_key(&query.key).map_err(|error| AppError::BadRequest(error.to_string()))?;
     query.platform = label(&query.platform);
     query.version = label(&query.version);
+    let Some(hand_back) = HandBack::from_query(query.port, query.page.is_some())
+        .map_err(|error| AppError::BadRequest(error.to_string()))?
+    else {
+        tracing::warn!("a google sign in link with no way back to its app was refused");
+        return Err(AppError::BadRequest(
+            "this sign in link names no app to go back to, update the app and start again".to_owned(),
+        ));
+    };
 
     store::prune(&state.db, PENDING_MINUTES).await?;
 
     let oauth_state = new_token()?;
-    if !store::start(&state.db, &query, &oauth_state).await? {
+    if !store::start(&state.db, &query, &oauth_state, &hand_back.text()).await? {
         return Err(AppError::BadRequest(
             "this sign in is already finished".to_owned(),
         ));
@@ -91,18 +105,14 @@ struct GoogleAnswer {
 async fn callback(State(state): State<GoogleAccessState>, Query(answer): Query<GoogleAnswer>) -> Response {
     let app = &state.config.app_name;
 
-    let (Some(code), Some(oauth_state)) = (answer.code, answer.state) else {
+    let (Some(google_code), Some(oauth_state)) = (answer.code, answer.state) else {
         tracing::info!("google sign in stopped: {:?}", answer.error);
         return page(app, "Sign in was cancelled", "You can close this tab.");
     };
 
-    match finish(&state, &oauth_state, &code).await {
-        Ok(true) => page(
-            app,
-            &format!("You are signed in to {app}"),
-            "You can close this tab and go back to the app.",
-        ),
-        Ok(false) => page(
+    match finish(&state, &oauth_state, &google_code).await {
+        Ok(Some(finished)) => hand_back_page(app, &finished),
+        Ok(None) => page(
             app,
             "This sign in link is too old",
             "Go back to the app and start again.",
@@ -114,14 +124,20 @@ async fn callback(State(state): State<GoogleAccessState>, Query(answer): Query<G
     }
 }
 
-/// Trades the code for tokens and seals them for the waiting device. False
+/// Trades the code of Google for tokens and seals them for the waiting
+/// device, then makes the one time code that goes back to the app. `None`
 /// when no sign in waits for this `state`, and then Google is not asked.
-async fn finish(state: &GoogleAccessState, oauth_state: &str, code: &str) -> anyhow::Result<bool> {
+async fn finish(
+    state: &GoogleAccessState,
+    oauth_state: &str,
+    google_code: &str,
+) -> anyhow::Result<Option<Finished>> {
     let Some(waiting) = store::waiting(&state.db, oauth_state, PENDING_MINUTES).await? else {
-        return Ok(false);
+        return Ok(None);
     };
+    let hand_back = HandBack::parse(&waiting.hand_back)?;
 
-    let granted = google::exchange(&state.http, &state.config, waiting.role, code).await?;
+    let granted = google::exchange(&state.http, &state.config, waiting.role, google_code).await?;
 
     if waiting.role == Role::Main {
         store::main_signed_in(
@@ -140,14 +156,24 @@ async fn finish(state: &GoogleAccessState, oauth_state: &str, code: &str) -> any
         &waiting.challenge,
         &to_vec(&granted)?,
     )?;
-    store::finish(&state.db, oauth_state, &sealed).await?;
+    let code = new_token()?;
+    store::finish(&state.db, oauth_state, &sealed, &hash(&code)).await?;
     tracing::info!(
-        "google sign in done, role {}, platform {}",
+        "google sign in done, role {}, platform {}, it goes back by {hand_back:?}",
         waiting.role.name(),
         waiting.platform
     );
 
-    Ok(true)
+    Ok(Some(Finished {
+        hand_back,
+        challenge: waiting.challenge,
+        code: Some(code),
+    }))
+}
+
+/// Where a native app sends the browser after it took its code.
+async fn done_page(State(state): State<GoogleAccessState>) -> Response {
+    done(&state.config.app_name)
 }
 
 async fn poll(
@@ -157,7 +183,7 @@ async fn poll(
     let challenge = hex::encode(Sha256::digest(request.verifier.as_bytes()));
 
     Ok(Json(
-        match store::take(&state.db, &challenge, PENDING_MINUTES).await? {
+        match store::take(&state.db, &challenge, &hash(&request.code), PENDING_MINUTES).await? {
             Some(sealed) => PollResponse::Done { sealed },
             None => PollResponse::Pending,
         },

@@ -1,17 +1,19 @@
-//! How the end of a login comes back to this app, the client half of
-//! `hilen-server/src/auth/hand_back.rs`. The server gives a one time code to
-//! the app instance that started the login, and the poll needs that code next
-//! to the verifier. So a person who sends a login link of their own to
-//! somebody else gets no session when that somebody logs in with it.
+//! How the end of a login or a Google access sign in comes back to this app,
+//! the client half of `hilen-server/src/auth/hand_back.rs`. The server gives a
+//! one time code to the app instance that started it, and the poll needs that
+//! code next to the verifier. So a person who sends a link of their own to
+//! somebody else gets no session and no tokens when that somebody signs in
+//! with it.
 //!
-//! A native app listens on a free port of `127.0.0.1` while the login runs,
+//! A native app listens on a free port of `127.0.0.1` while the sign in runs,
 //! the browser on the same device is sent there with the code. A page in a
 //! browser reads the code from the `localStorage` of its origin, where the
-//! last page of the login wrote it, so the page and the server need 1 origin.
+//! last page of the server wrote it, so the page and the server need 1
+//! origin.
 
 use anyhow::Result;
 
-/// The way back of 1 login. Dropping it ends the wait for its code.
+/// The way back of 1 sign in. Dropping it ends the wait for its code.
 pub(crate) struct HandBack {
     #[cfg(not_wasm)]
     listener: loopback::Listener,
@@ -20,28 +22,38 @@ pub(crate) struct HandBack {
 }
 
 impl HandBack {
-    /// Opens the way back for a login against `server` with this challenge.
-    pub(crate) fn open(server: &str, challenge: &str) -> Result<Self> {
+    /// Opens the way back for a sign in against `server` with this
+    /// challenge. `done` is the path of the last page of the server, like
+    /// `/auth/done`, where a native app sends the browser once it has the
+    /// code.
+    pub(crate) fn open(server: &str, challenge: &str, done: &str) -> Result<Self> {
         #[cfg(not_wasm)]
         {
             Ok(Self {
-                listener: loopback::Listener::open(server, challenge)?,
+                listener: loopback::Listener::open(server, challenge, done)?,
             })
         }
 
         #[cfg(wasm)]
         {
+            let _ = done;
             Ok(Self {
                 page: page::Page::open(server, challenge)?,
             })
         }
     }
 
-    /// The part of the start link that names the way back. A page in a
-    /// browser writes its own `page=1`, see `same_tab` of the login.
-    #[cfg(not_wasm)]
+    /// The part of the start link that names the way back.
     pub(crate) fn query(&self) -> String {
-        format!("port={}", self.listener.port())
+        #[cfg(not_wasm)]
+        {
+            format!("port={}", self.listener.port())
+        }
+
+        #[cfg(wasm)]
+        {
+            "page=1".to_owned()
+        }
     }
 
     /// A code came back and waits to be taken.
@@ -119,17 +131,17 @@ mod loopback {
     impl Listener {
         /// Binds a free port on `127.0.0.1` only, nothing from another
         /// machine reaches it. Needs the tokio runtime of the engine.
-        pub(super) fn open(server: &str, challenge: &str) -> Result<Self> {
+        pub(super) fn open(server: &str, challenge: &str, done: &str) -> Result<Self> {
             let listener =
-                StdListener::bind((Ipv4Addr::LOCALHOST, 0)).context("no free port for the login")?;
+                StdListener::bind((Ipv4Addr::LOCALHOST, 0)).context("no free port for the sign in")?;
             listener.set_nonblocking(true)?;
             let port = listener.local_addr()?.port();
             let listener = TcpListener::from_std(listener)?;
 
             let code = Arc::new(Mutex::new(None));
-            let task = tokio::spawn(serve(listener, code.clone(), format!("{server}/auth/done")));
+            let task = tokio::spawn(serve(listener, code.clone(), format!("{server}{done}")));
             let short = challenge.get(..8).unwrap_or(challenge);
-            log::debug!("the login {short} waits for its code on port {port}");
+            log::debug!("the sign in {short} waits for its code on port {port}");
 
             Ok(Self { port, code, task })
         }
@@ -150,7 +162,7 @@ mod loopback {
     impl Drop for Listener {
         fn drop(&mut self) {
             self.task.abort();
-            log::debug!("the login stopped listening on port {}", self.port);
+            log::debug!("the sign in stopped listening on port {}", self.port);
         }
     }
 
@@ -159,18 +171,18 @@ mod loopback {
             let stream = match listener.accept().await {
                 Ok((stream, _)) => stream,
                 Err(error) => {
-                    log::warn!("the login port took no connection: {error}");
+                    log::warn!("the sign in port took no connection: {error}");
                     continue;
                 }
             };
             match timeout(Duration::from_secs(READ_SECONDS), answer(stream, &done_page)).await {
                 Ok(Ok(Some(found))) => {
-                    log::info!("the code of the login came back");
+                    log::info!("the code of the sign in came back");
                     *code.lock() = Some(found);
                 }
-                Ok(Ok(None)) => log::debug!("a request with no login code reached the login port"),
-                Ok(Err(error)) => log::warn!("a request to the login port failed: {error}"),
-                Err(_) => log::debug!("a connection to the login port sent nothing in time"),
+                Ok(Ok(None)) => log::debug!("a request with no code reached the sign in port"),
+                Ok(Err(error)) => log::warn!("a request to the sign in port failed: {error}"),
+                Err(_) => log::debug!("a connection to the sign in port sent nothing in time"),
             }
         }
     }
@@ -226,8 +238,8 @@ mod page {
     }
 
     impl Page {
-        /// The last page of the login is a page of the server, it can write
-        /// only into the storage of its own origin.
+        /// The last page of the sign in is a page of the server, it can
+        /// write only into the storage of its own origin.
         pub(super) fn open(server: &str, challenge: &str) -> Result<Self> {
             let origin = window()
                 .ok_or_else(|| anyhow!("no window"))?
@@ -236,7 +248,7 @@ mod page {
                 .map_err(|error| anyhow!("the page has no origin: {error:?}"))?;
             if origin.trim_end_matches('/') != super::origin_of(server) {
                 bail!(
-                    "a login in a browser needs the page on the origin of its server {server}, this page is on {origin}"
+                    "a sign in in a browser needs the page on the origin of its server {server}, this page is on {origin}"
                 );
             }
             // The same key as `HandBack::storage_key` of the server.
@@ -256,9 +268,9 @@ mod page {
                     .remove_item(&self.key)
                     .map_err(|error| anyhow!("failed to clear localStorage: {error:?}"))
             }) {
-                log::warn!("the code of the login stays in localStorage: {error}");
+                log::warn!("the code of the sign in stays in localStorage: {error}");
             }
-            log::info!("the code of the login came back");
+            log::info!("the code of the sign in came back");
             Some(code)
         }
 
@@ -270,7 +282,7 @@ mod page {
             }) {
                 Ok(code) => code.filter(|code| super::is_code(code)),
                 Err(error) => {
-                    log::warn!("the code of the login cannot be read: {error}");
+                    log::warn!("the code of the sign in cannot be read: {error}");
                     None
                 }
             }
@@ -345,7 +357,7 @@ mod test {
     /// the last page of the server. A request with no code changes nothing.
     #[tokio::test]
     async fn the_code_that_comes_back_to_the_port_is_kept_once() -> Result<()> {
-        let back = HandBack::open("https://app.example.com", "challenge")?;
+        let back = HandBack::open("https://app.example.com", "challenge", "/google/done")?;
         let port = back.query().trim_start_matches("port=").parse()?;
 
         let reply = send(port, "GET /favicon.ico HTTP/1.1\r\n\r\n").await?;
@@ -358,7 +370,7 @@ mod test {
         )
         .await?;
         assert!(reply.starts_with("HTTP/1.1 303"));
-        assert!(reply.contains("Location: https://app.example.com/auth/done\r\n"));
+        assert!(reply.contains("Location: https://app.example.com/google/done\r\n"));
         assert!(back.has_code());
         assert_eq!(back.take_code(), Some(code()));
         assert_eq!(back.take_code(), None);

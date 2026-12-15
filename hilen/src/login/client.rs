@@ -13,8 +13,8 @@ use crate::{
         netrun::rest::{Call, RequestError},
         refs::main_lock::MainLock,
     },
+    hand_back::HandBack,
     login::{
-        hand_back::HandBack,
         view::{self, View},
         wire::{
             COOKIE_HEADER, COOKIE_HEADER_VALUE, CodeRequest, CodeResponse, LinkRequest, LoginUser,
@@ -37,6 +37,8 @@ const LOOK_SECONDS: f32 = 0.1;
 const GIVE_UP_SECONDS: f64 = 600.0;
 /// A laptop that just woke up or a server restart fails a few polls in a row.
 const MAX_FAILURES: u32 = 5;
+/// The last page of the login on the server.
+const DONE_PATH: &str = "/auth/done";
 
 static SERVER: Mutex<Option<String>> = Mutex::new(None);
 
@@ -318,7 +320,7 @@ impl Login {
                     None => new_verifier()?,
                 };
                 let challenge = challenge(&verifier);
-                let hand_back = HandBack::open(&server, &challenge)?;
+                let hand_back = HandBack::open(&server, &challenge, DONE_PATH)?;
                 log::info!("{} login started", provider.route());
                 let page = format!(
                     "{server}/auth/{}?challenge={challenge}&{}",
@@ -837,10 +839,12 @@ mod same_tab {
     use anyhow::{Result, anyhow};
     use web_sys::{Storage, window};
 
-    use super::{ATTEMPT, CHANGED, Provider, RESUMING, Waited, challenge, new_verifier, wait_for_login};
+    use super::{
+        ATTEMPT, CHANGED, DONE_PATH, Provider, RESUMING, Waited, challenge, new_verifier, wait_for_login,
+    };
     use crate::{
         deps::hreads::{on_main, spawn},
-        login::hand_back::HandBack,
+        hand_back::HandBack,
     };
 
     /// The verifier and the challenge of the login this page left for.
@@ -868,7 +872,7 @@ mod same_tab {
         let challenge = challenge(&verifier);
         // Checks that the page is on the origin of its server, the last page
         // can write only there.
-        drop(HandBack::open(server, &challenge)?);
+        let hand_back = HandBack::open(server, &challenge, DONE_PATH)?;
         let location = window().ok_or_else(|| anyhow!("no window"))?.location();
         let here = format!(
             "{}{}{}",
@@ -886,8 +890,9 @@ mod same_tab {
         log::info!("{} login started in this tab, back to {here}", provider.route());
         location
             .assign(&format!(
-                "{server}/auth/{}?challenge={challenge}&page=1",
-                provider.route()
+                "{server}/auth/{}?challenge={challenge}&{}",
+                provider.route(),
+                hand_back.query()
             ))
             .map_err(|error| anyhow!("failed to open the login: {error:?}"))
     }
@@ -915,7 +920,7 @@ mod same_tab {
         if let Ok(storage) = storage() {
             storage.remove_item(&return_key(challenge)).ok();
         }
-        let hand_back = match HandBack::open(&server, challenge) {
+        let hand_back = match HandBack::open(&server, challenge, DONE_PATH) {
             Ok(hand_back) => hand_back,
             Err(error) => {
                 log::warn!("the login of this tab cannot finish: {error}");

@@ -1,4 +1,5 @@
-//! How a finished login goes back to the app that started it.
+//! How a finished login goes back to the app that started it. A Google
+//! access sign in goes back the same way.
 //!
 //! Whoever made the login link holds its verifier. If the poll with the
 //! verifier were enough, a person who sends their own link to someone else
@@ -66,7 +67,7 @@ impl HandBack {
     }
 
     /// The `localStorage` key a page reads its code from. The client in
-    /// `hilen/src/login/hand_back.rs` reads the same key.
+    /// `hilen/src/hand_back.rs` reads the same key.
     pub(crate) fn storage_key(challenge: &str) -> String {
         format!("hilen-login-{challenge}")
     }

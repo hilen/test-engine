@@ -1,8 +1,9 @@
-//! A page the user has to finish and come back from, a login. On an iPhone
-//! it opens in a browser sheet over the app, an `SFSafariViewController`, and
-//! the engine closes the sheet itself when the page has done its job. So the
-//! user never leaves the app. The sheet is the system browser, Google allows
-//! a login in it and refuses one in a plain web view.
+//! A page the user has to finish and come back from, a login or a Google
+//! access sign in. On an iPhone it opens in a browser sheet over the app, an
+//! `SFSafariViewController`, and the engine closes the sheet itself when the
+//! page has done its job. So the user never leaves the app, and the app stays
+//! awake for the code that comes back to its port. The sheet is the system
+//! browser, Google allows a login in it and refuses one in a plain web view.
 //!
 //! Everywhere else the page opens with `open_url` and `close` does nothing.
 //! The native half is `native/ios/hilen_browser.m`.

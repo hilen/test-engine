@@ -6,11 +6,15 @@
 //! a refresh token made on one device works on every other one. Its secret
 //! stays here. The tokens only pass through:
 //!
-//! - The app opens `/google/start` in the browser, with a challenge and a
-//!   public key of its own. This server runs the Google web login.
+//! - The app opens `/google/start` in the browser, with a challenge, a public
+//!   key of its own and its way back. This server runs the Google web login.
 //! - The tokens Google gives are sealed for that public key right away, see
-//!   [`seal`]. The app polls `/google/poll` and opens them with its private
-//!   key. Nothing this server can read is ever written down.
+//!   [`seal`]. Nothing this server can read is ever written down.
+//! - A one time code goes back to the app instance that started the sign in,
+//!   the way the login does it, see `auth/hand_back.rs`. The app polls
+//!   `/google/poll` with its verifier and that code, and opens the tokens with
+//!   its private key. A person who sends a link of their own to somebody else
+//!   gets nothing when that somebody signs in with it.
 //! - To renew an access token the app posts its refresh token to
 //!   `/google/refresh`. This server adds the client secret, asks Google and
 //!   forgets both tokens.

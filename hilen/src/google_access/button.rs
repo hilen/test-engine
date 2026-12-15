@@ -17,14 +17,18 @@ const LINK: Look = Look {
     ..GOOGLE
 };
 
-// This sign in opens its page with `open_url` on every platform. It has no
-// browser sheet, so nothing ever calls `_closed`.
-fn sign_in(done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static, _closed: impl FnOnce()) {
-    GoogleAccounts::sign_in(done);
+fn sign_in(
+    done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static,
+    closed: impl FnOnce() + Send + 'static,
+) {
+    GoogleAccounts::sign_in_with_close(done, closed);
 }
 
-fn link(done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static, _closed: impl FnOnce()) {
-    GoogleAccounts::link(done);
+fn link(
+    done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static,
+    closed: impl FnOnce() + Send + 'static,
+) {
+    GoogleAccounts::link_with_close(done, closed);
 }
 
 sign_in_button!(

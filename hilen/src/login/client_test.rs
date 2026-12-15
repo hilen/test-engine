@@ -26,14 +26,12 @@ use tokio::{net::TcpListener, spawn};
 
 #[cfg(not_wasm)]
 use super::{
-    ATTEMPT, CLOSED, POLL_SECONDS, Waited, end_every_session, end_session, forget_session, wait_for_login,
+    ATTEMPT, CLOSED, DONE_PATH, POLL_SECONDS, Waited, end_every_session, end_session, forget_session,
+    wait_for_login,
 };
 use super::{challenge, login_code, new_verifier};
 #[cfg(not_wasm)]
-use crate::{
-    deps::hreads::sleep,
-    login::{current_user::fetch_current_user, hand_back::HandBack},
-};
+use crate::{deps::hreads::sleep, hand_back::HandBack, login::current_user::fetch_current_user};
 #[cfg(not_wasm)]
 use crate::{
     deps::{
@@ -441,7 +439,7 @@ async fn the_login_polls_with_the_code_that_came_back() -> Result<()> {
     let right = "c0".repeat(32);
     let (server, polls) = code_server(right.clone()).await?;
     test_root("hilen-login-hand-back-test");
-    let back = HandBack::open(&server, "challenge")?;
+    let back = HandBack::open(&server, "challenge", DONE_PATH)?;
     let attempt = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
 
     let wrong = "0f".repeat(32);

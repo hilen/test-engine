@@ -25,9 +25,12 @@ impl Role {
     }
 }
 
+/// The poll needs the code that came back to this app instance next to the
+/// verifier, see `hilen/src/hand_back.rs`.
 #[derive(Debug, Serialize)]
 pub(crate) struct PollRequest<'a> {
     pub verifier: &'a str,
+    pub code:     &'a str,
 }
 
 #[derive(Debug, Deserialize)]
@@ -98,7 +101,13 @@ mod test {
 
     #[test]
     fn request_shapes() -> Result<()> {
-        assert_eq!(to_string(&PollRequest { verifier: "v" })?, r#"{"verifier":"v"}"#);
+        assert_eq!(
+            to_string(&PollRequest {
+                verifier: "v",
+                code:     "c",
+            })?,
+            r#"{"verifier":"v","code":"c"}"#
+        );
         assert_eq!(
             to_string(&RefreshRequest {
                 refresh_token:   "r",

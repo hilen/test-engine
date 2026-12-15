@@ -105,40 +105,66 @@ impl GoogleAccounts {
     /// Signs the main account in and brings its linked accounts. `done` gets
     /// all of them. Call it straight from a tap, see `GoogleAccess::sign_in`.
     pub fn sign_in(done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static) {
-        GoogleAccess::sign_in(Role::Main, move |account| {
-            spawn(async move {
-                let result = async {
-                    let account = account?;
-                    save_main(&account)?;
-                    keep_token(&account);
-                    Self::sync().await
-                }
-                .await;
-                on_main(move || done(result));
-            });
-        });
+        Self::sign_in_with_close(done, || {});
+    }
+
+    /// `sign_in` for the button, `closed` runs when the user closed the
+    /// browser sheet by hand, see `GoogleAccess::sign_in_with_close`.
+    pub(crate) fn sign_in_with_close(
+        done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static,
+        closed: impl FnOnce() + Send + 'static,
+    ) {
+        GoogleAccess::sign_in_with_close(
+            Role::Main,
+            move |account| {
+                spawn(async move {
+                    let result = async {
+                        let account = account?;
+                        save_main(&account)?;
+                        keep_token(&account);
+                        Self::sync().await
+                    }
+                    .await;
+                    on_main(move || done(result));
+                });
+            },
+            closed,
+        );
     }
 
     /// Signs another account in and links it to the main one, on every
     /// device. `done` gets all accounts.
     pub fn link(done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static) {
-        GoogleAccess::sign_in(Role::Linked, move |account| {
-            spawn(async move {
-                let result = async {
-                    let account = account?;
-                    let main = stored_main().context("link an account after the main one signed in")?;
-                    if account.subject == main.subject {
-                        bail!("{} is the main account already", account.email);
+        Self::link_with_close(done, || {});
+    }
+
+    /// `link` for the button, `closed` runs when the user closed the browser
+    /// sheet by hand.
+    pub(crate) fn link_with_close(
+        done: impl FnOnce(Result<Vec<AccountInfo>>) + Send + 'static,
+        closed: impl FnOnce() + Send + 'static,
+    ) {
+        GoogleAccess::sign_in_with_close(
+            Role::Linked,
+            move |account| {
+                spawn(async move {
+                    let result = async {
+                        let account = account?;
+                        let main = stored_main().context("link an account after the main one signed in")?;
+                        if account.subject == main.subject {
+                            bail!("{} is the main account already", account.email);
+                        }
+                        keep_token(&account);
+                        STATE.lock().vault.put(Entry::of(&account, now()));
+                        log::info!("google account {} linked", account.email);
+                        Self::sync().await
                     }
-                    keep_token(&account);
-                    STATE.lock().vault.put(Entry::of(&account, now()));
-                    log::info!("google account {} linked", account.email);
-                    Self::sync().await
-                }
-                .await;
-                on_main(move || done(result));
-            });
-        });
+                    .await;
+                    on_main(move || done(result));
+                });
+            },
+            closed,
+        );
     }
 
     /// Takes a linked account away on every device and ends its token at

@@ -33,13 +33,16 @@ use tower::ServiceExt;
 
 use crate::{
     Db,
-    auth::{session::new_token, store::on_db, store_test::on_empty_postgres},
+    auth::{hand_back::HandBack, session::new_token, store::on_db, store_test::on_empty_postgres},
     build_sqlite,
     google_access::{GoogleAccessConfig, GoogleAccessState, google_access_routes, migrate, wire::Granted},
 };
 
 const CALENDAR: &str = "https://www.googleapis.com/auth/calendar";
 const APPDATA: &str = "https://www.googleapis.com/auth/drive.appdata";
+/// The port of `127.0.0.1` the app of a test listens on. Nothing listens
+/// there, the test reads the code from the address the browser is sent to.
+const PORT: u16 = 51234;
 
 /// Every form body the stand in got.
 type Received = Arc<Mutex<Vec<String>>>;
@@ -130,16 +133,42 @@ fn post_json(uri: &str, body: &serde_json::Value) -> Result<Request<Body>> {
         .body(Body::from(body.to_string()))?)
 }
 
+async fn get(app: &Router, uri: &str) -> Result<Response> {
+    Ok(app.clone().oneshot(Request::builder().uri(uri).body(Body::empty())?).await?)
+}
+
+fn location(response: &Response) -> Result<Url> {
+    Ok(Url::parse(
+        response
+            .headers()
+            .get(LOCATION)
+            .context("the answer sends the browser nowhere")?
+            .to_str()?,
+    )?)
+}
+
+fn query_value(url: &Url, name: &str) -> Result<String> {
+    Ok(url
+        .query_pairs()
+        .find(|(key, _)| key == name)
+        .with_context(|| format!("{url} has no {name}"))?
+        .1
+        .into_owned())
+}
+
 #[derive(Deserialize)]
 struct Poll {
     status: String,
     sealed: Option<String>,
 }
 
-async fn poll(app: &Router, verifier: &str) -> Result<Poll> {
+async fn poll(app: &Router, verifier: &str, code: &str) -> Result<Poll> {
     let response = app
         .clone()
-        .oneshot(post_json("/google/poll", &json!({ "verifier": verifier }))?)
+        .oneshot(post_json(
+            "/google/poll",
+            &json!({ "verifier": verifier, "code": code }),
+        )?)
         .await?;
     assert_eq!(response.status(), StatusCode::OK);
     Ok(from_slice(&body_of(response).await?)?)
@@ -166,82 +195,105 @@ async fn users(db: &Db) -> Result<Vec<(String, String, String, i32)>> {
         .await)?)
 }
 
-/// One sign in from the start page to the opened tokens.
-async fn sign_in(app: &Router, db: &Db, role: &str) -> Result<Granted> {
+/// The Google access routes on `db`, with the stand in for Google behind
+/// them.
+async fn routes(db: &Db, received: Received) -> Result<Router> {
+    let google = fake_google(received).await?;
+    let mut config = GoogleAccessConfig::new("Test App", "https://app.example.com", "id", "the-secret")
+        .main_scopes([CALENDAR, APPDATA])
+        .linked_scopes([CALENDAR]);
+    config.token_url = format!("{google}/token");
+    config.revoke_url = format!("{google}/revoke");
+    Ok(google_access_routes(GoogleAccessState::new(db.clone(), config)))
+}
+
+async fn sqlite() -> Result<Db> {
+    let path = temp_dir().join(format!("hilen-google-test-{}.db", new_token()?));
+    let pool = build_sqlite(&format!("sqlite://{}", path.display())).await?;
+    migrate(&pool).await?;
+    Ok(Db::from(&pool))
+}
+
+/// What the app of a sign in holds once the user is through the pages of
+/// Google, and the code the server sent back to it.
+struct Started {
+    device:    DeviceKey,
+    verifier:  String,
+    challenge: String,
+    code:      String,
+}
+
+/// The start page and the pages of Google, for an app that listens on
+/// `PORT`. The last page of the server sends the browser there with the
+/// code, only the app on that port gets it.
+async fn through_google(app: &Router, role: &str) -> Result<Started> {
     // The real device code of the engine opens what this server seals.
     let device = DeviceKey::new()?;
     let key = device.public();
-    let verifier = format!("the secret of the app for {role}");
+    let verifier = new_token()?;
     let challenge = hex::encode(Sha256::digest(verifier.as_bytes()));
 
-    let response = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .uri(format!(
-                    "/google/start?challenge={challenge}&key={key}&role={role}&platform=macos&version=0.1.0"
-                ))
-                .body(Body::empty())?,
-        )
-        .await?;
+    let response = get(
+        app,
+        &format!(
+            "/google/start?challenge={challenge}&key={key}&role={role}&platform=macos&version=0.1.0&port={PORT}"
+        ),
+    )
+    .await?;
     assert_eq!(response.status(), StatusCode::SEE_OTHER);
-    let location = Url::parse(
-        response
-            .headers()
-            .get(LOCATION)
-            .context("the redirect has no address")?
-            .to_str()?,
-    )?;
-    let state = location
-        .query_pairs()
-        .find(|(name, _)| name == "state")
-        .context("the redirect has no state")?
-        .1
-        .into_owned();
+    let state = query_value(&location(&response)?, "state")?;
 
-    assert_eq!(poll(app, &verifier).await?.status, "pending");
+    assert_eq!(poll(app, &verifier, &new_token()?).await?.status, "pending");
 
-    // Google sends the browser back with a code.
-    let response = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .uri(format!("/google/callback?code=code-{role}&state={state}"))
-                .body(Body::empty())?,
-        )
-        .await?;
-    let html = String::from_utf8(body_of(response).await?)?;
-    assert!(html.contains("You are signed in to Test App"), "{html}");
+    // Google sends the browser back with a code, and the server sends it on
+    // to the app.
+    let response = get(app, &format!("/google/callback?code=code-{role}&state={state}")).await?;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let back = location(&response)?;
+    assert_eq!(
+        (back.scheme(), back.host_str(), back.port(), back.path()),
+        ("http", Some("127.0.0.1"), Some(PORT), "/")
+    );
+    let code = query_value(&back, "code")?;
 
-    // What waits for the app is in the database, and no token can be read
-    // there.
+    Ok(Started {
+        device,
+        verifier,
+        challenge,
+        code,
+    })
+}
+
+/// One sign in from the start page to the opened tokens.
+async fn sign_in(app: &Router, db: &Db, role: &str) -> Result<Granted> {
+    let started = through_google(app, role).await?;
+
+    // What waits for the app is in the database, and no token and no code
+    // can be read there.
     let stored = everything_stored(db).await?;
     assert!(!stored.contains("access-1"), "an access token is stored");
     assert!(!stored.contains("refresh-1"), "a refresh token is stored");
+    assert!(!stored.contains(&started.code), "the code is stored");
 
-    let done = poll(app, &verifier).await?;
+    let done = poll(app, &started.verifier, &started.code).await?;
     assert_eq!(done.status, "done");
     let sealed = done.sealed.context("a finished poll has no sealed text")?;
-    let granted: Granted = from_slice(&device.open(&challenge, &sealed)?)?;
-    assert!(device.open("another challenge", &sealed).is_err());
-    assert!(DeviceKey::new()?.open(&challenge, &sealed).is_err());
+    let granted: Granted = from_slice(&started.device.open(&started.challenge, &sealed)?)?;
+    assert!(started.device.open("another challenge", &sealed).is_err());
+    assert!(DeviceKey::new()?.open(&started.challenge, &sealed).is_err());
 
     // The hand over happens once.
-    assert_eq!(poll(app, &verifier).await?.status, "pending");
+    assert_eq!(
+        poll(app, &started.verifier, &started.code).await?.status,
+        "pending"
+    );
 
     Ok(granted)
 }
 
 async fn the_whole_flow(db: Db) -> Result<()> {
     let received = Received::default();
-    let google = fake_google(received.clone()).await?;
-
-    let mut config = GoogleAccessConfig::new("Test App", "https://app.example.com", "id", "the-secret")
-        .main_scopes([CALENDAR, APPDATA])
-        .linked_scopes([CALENDAR]);
-    config.token_url = format!("{google}/token");
-    config.revoke_url = format!("{google}/revoke");
-    let app: Router = google_access_routes(GoogleAccessState::new(db.clone(), config));
+    let app = routes(&db, received.clone()).await?;
 
     // The main account signs in and is counted.
     let main = sign_in(&app, &db, "main").await?;
@@ -344,10 +396,7 @@ async fn the_whole_flow(db: Db) -> Result<()> {
 
 #[tokio::test]
 async fn sqlite_tokens_pass_through_and_nothing_readable_is_stored() -> Result<()> {
-    let path = temp_dir().join(format!("hilen-google-test-{}.db", new_token()?));
-    let pool = build_sqlite(&format!("sqlite://{}", path.display())).await?;
-    migrate(&pool).await?;
-    the_whole_flow(Db::from(&pool)).await
+    the_whole_flow(sqlite().await?).await
 }
 
 #[tokio::test]
@@ -360,21 +409,117 @@ async fn postgres_tokens_pass_through_and_nothing_readable_is_stored() -> Result
     .await
 }
 
+// The failure this prevents: a person makes a start link with a verifier
+// and a key of their own, sends it to somebody, and polls the tokens of
+// that somebody with the verifier alone once they sign in.
 #[tokio::test]
-async fn a_start_with_a_bad_key_or_challenge_is_refused() -> Result<()> {
-    let path = temp_dir().join(format!("hilen-google-test-{}.db", new_token()?));
-    let pool = build_sqlite(&format!("sqlite://{}", path.display())).await?;
-    migrate(&pool).await?;
-    let config = GoogleAccessConfig::new("Test App", "https://app.example.com", "id", "secret");
-    let app: Router = google_access_routes(GoogleAccessState::new(&pool, config));
+async fn a_poll_with_the_verifier_alone_gets_no_tokens() -> Result<()> {
+    let app = routes(&sqlite().await?, Received::default()).await?;
+    let started = through_google(&app, "main").await?;
+
+    let response = app
+        .clone()
+        .oneshot(post_json(
+            "/google/poll",
+            &json!({ "verifier": started.verifier }),
+        )?)
+        .await?;
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let body = String::from_utf8(body_of(response).await?)?;
+    assert!(!body.contains("sealed"), "{body}");
+
+    for guess in [String::new(), new_token()?] {
+        assert_eq!(poll(&app, &started.verifier, &guess).await?.status, "pending");
+    }
+
+    // The sign in still waits for the app that has the code.
+    assert_eq!(poll(&app, &started.verifier, &started.code).await?.status, "done");
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_poll_with_the_verifier_and_the_code_gets_the_tokens() -> Result<()> {
+    let app = routes(&sqlite().await?, Received::default()).await?;
+    let started = through_google(&app, "main").await?;
+
+    let done = poll(&app, &started.verifier, &started.code).await?;
+    assert_eq!(done.status, "done");
+    let sealed = done.sealed.context("a finished poll has no sealed text")?;
+    let granted: Granted = from_slice(&started.device.open(&started.challenge, &sealed)?)?;
+    assert_eq!(granted.refresh_token, "refresh-1-sub-main");
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_code_works_only_once() -> Result<()> {
+    let app = routes(&sqlite().await?, Received::default()).await?;
+    let first = through_google(&app, "main").await?;
+    let second = through_google(&app, "linked").await?;
+
+    assert_eq!(poll(&app, &first.verifier, &first.code).await?.status, "done");
+    assert_eq!(poll(&app, &first.verifier, &first.code).await?.status, "pending");
+
+    // A code goes with its own sign in only.
+    assert_eq!(poll(&app, &second.verifier, &first.code).await?.status, "pending");
+    assert_eq!(poll(&app, &second.verifier, &second.code).await?.status, "done");
+    Ok(())
+}
+
+/// A page of this server reads its code from the storage of its origin, a
+/// native app sends the browser on to the last page.
+#[tokio::test]
+async fn a_page_reads_its_code_from_the_storage_of_its_origin() -> Result<()> {
+    let app = routes(&sqlite().await?, Received::default()).await?;
+    let device = DeviceKey::new()?;
+    let verifier = new_token()?;
+    let challenge = hex::encode(Sha256::digest(verifier.as_bytes()));
+
+    let response = get(
+        &app,
+        &format!(
+            "/google/start?challenge={challenge}&key={}&role=main&page=1",
+            device.public()
+        ),
+    )
+    .await?;
+    let state = query_value(&location(&response)?, "state")?;
+
+    let response = get(&app, &format!("/google/callback?code=code-main&state={state}")).await?;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = String::from_utf8(body_of(response).await?)?;
+    let write = format!(
+        r#"localStorage.setItem("{}", ""#,
+        HandBack::storage_key(&challenge)
+    );
+    let at = html.find(&write).context("the page writes no code")? + write.len();
+    let code = html.get(at..at + 64).context("the code is cut")?;
+
+    assert_eq!(poll(&app, &verifier, code).await?.status, "done");
+
+    let html = String::from_utf8(body_of(get(&app, "/google/done").await?).await?)?;
+    assert!(html.contains("You are signed in to Test App"), "{html}");
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_start_with_a_bad_key_challenge_or_way_back_is_refused() -> Result<()> {
+    let app = routes(&sqlite().await?, Received::default()).await?;
 
     let challenge = "a1".repeat(32);
+    let key = DeviceKey::new()?.public();
     for uri in [
-        format!("/google/start?challenge={challenge}&key=short&role=main"),
-        format!("/google/start?challenge=nothex&key={}&role=main", "A".repeat(43)),
+        format!("/google/start?challenge={challenge}&key=short&role=main&port={PORT}"),
+        format!(
+            "/google/start?challenge=nothex&key={}&role=main&port={PORT}",
+            "A".repeat(43)
+        ),
+        // A link with no way back, or with 2 of them.
+        format!("/google/start?challenge={challenge}&key={key}&role=main"),
+        format!("/google/start?challenge={challenge}&key={key}&role=main&port={PORT}&page=1"),
+        format!("/google/start?challenge={challenge}&key={key}&role=main&port=0"),
     ] {
-        let response = app.clone().oneshot(Request::builder().uri(uri).body(Body::empty())?).await?;
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let response = get(&app, &uri).await?;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{uri}");
     }
     Ok(())
 }

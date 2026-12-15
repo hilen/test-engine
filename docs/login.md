@@ -25,7 +25,8 @@ with it, poll, and hold a 90 day session of that somebody. A code shown in the a
 not stop this, a code can be phished too. So the end of the login goes back to the app
 instance that started it, on a way that only a program on the device of the browser can
 read, and the poll needs the code that came that way. The server half is
-`hilen-server/src/auth/hand_back.rs`, the client half `hilen/src/login/hand_back.rs`.
+`hilen-server/src/auth/hand_back.rs`, the client half `hilen/src/hand_back.rs`. The
+Google access sign in ends the same way, see [google-access.md](google-access.md).
 
 - A native app, on desktop, iOS and Android, listens on a free port of `127.0.0.1`
   while the login runs and sends `port=` in the link. The last step of the login sends
@@ -93,7 +94,7 @@ too, keeps the plain `open_url`.
 - Not covered by a UI test. The sheet is a system view with no pixels in the engine,
   and the button tests never reach the open call. A real login is checked by hand on a
   phone.
-- `GoogleAccess::sign_in` in `hilen/src/google_access` still opens Safari on iOS.
+- `GoogleAccess::sign_in` in `hilen/src/google_access` opens its page in the same sheet.
 
 ## Requests
 

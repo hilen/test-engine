@@ -20,18 +20,26 @@ pub(crate) async fn prune(db: &Db, minutes: i32) -> Result<(), sqlx::Error> {
 /// Starts a sign in or starts it over. One that already has its tokens is
 /// left alone, or a second person opening the same link could put their
 /// account under the app that waits for the first. False for such a one.
-pub(crate) async fn start(db: &Db, query: &StartQuery, state: &str) -> Result<bool, sqlx::Error> {
+/// `hand_back` is the text of a `HandBack`.
+pub(crate) async fn start(
+    db: &Db,
+    query: &StartQuery,
+    state: &str,
+    hand_back: &str,
+) -> Result<bool, sqlx::Error> {
     let started = on_db!(
         db,
         r"
-INSERT INTO google_pending (challenge, state, device_key, role, platform, app_version)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (challenge) DO UPDATE SET state = EXCLUDED.state, created_at = now()
+INSERT INTO google_pending (challenge, state, device_key, role, platform, app_version, hand_back)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (challenge) DO UPDATE
+SET state = EXCLUDED.state, hand_back = EXCLUDED.hand_back, created_at = now()
 WHERE google_pending.sealed IS NULL",
         r"
-INSERT INTO google_pending (challenge, state, device_key, role, platform, app_version)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (challenge) DO UPDATE SET state = excluded.state, created_at = unixepoch()
+INSERT INTO google_pending (challenge, state, device_key, role, platform, app_version, hand_back)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (challenge) DO UPDATE
+SET state = excluded.state, hand_back = excluded.hand_back, created_at = unixepoch()
 WHERE google_pending.sealed IS NULL",
         |sql, pool| sqlx::query(sql)
             .bind(&query.challenge)
@@ -40,6 +48,7 @@ WHERE google_pending.sealed IS NULL",
             .bind(query.role.name())
             .bind(&query.platform)
             .bind(&query.version)
+            .bind(hand_back)
             .execute(pool)
             .await
             .map(|done| done.rows_affected())
@@ -54,56 +63,84 @@ pub(crate) struct Waiting {
     pub role:        Role,
     pub platform:    String,
     pub app_version: String,
+    /// The text of a `HandBack`.
+    pub hand_back:   String,
 }
 
+/// A row with no hand back has no app that can take its tokens, it is not
+/// waited for.
 pub(crate) async fn waiting(db: &Db, state: &str, minutes: i32) -> Result<Option<Waiting>, sqlx::Error> {
-    let row: Option<(String, String, String, String, String)> = on_db!(
+    let row: Option<(String, String, String, String, String, String)> = on_db!(
         db,
         r"
-SELECT challenge, device_key, role, platform, app_version FROM google_pending
-WHERE state = $1 AND sealed IS NULL AND created_at > now() - make_interval(mins => $2)",
+SELECT challenge, device_key, role, platform, app_version, hand_back FROM google_pending
+WHERE state = $1 AND sealed IS NULL AND hand_back IS NOT NULL
+AND created_at > now() - make_interval(mins => $2)",
         r"
-SELECT challenge, device_key, role, platform, app_version FROM google_pending
-WHERE state = $1 AND sealed IS NULL AND created_at > unixepoch() - $2 * 60",
+SELECT challenge, device_key, role, platform, app_version, hand_back FROM google_pending
+WHERE state = $1 AND sealed IS NULL AND hand_back IS NOT NULL
+AND created_at > unixepoch() - $2 * 60",
         |sql, pool| sqlx::query_as(sql).bind(state).bind(minutes).fetch_optional(pool).await
     )?;
 
-    Ok(
-        row.map(|(challenge, device_key, role, platform, app_version)| Waiting {
+    Ok(row.map(
+        |(challenge, device_key, role, platform, app_version, hand_back)| Waiting {
             challenge,
             device_key,
             role: Role::of(&role),
             platform,
             app_version,
-        }),
-    )
+            hand_back,
+        },
+    ))
 }
 
 /// Google has answered, the sign in of this `state` has its sealed tokens.
-pub(crate) async fn finish(db: &Db, state: &str, sealed: &str) -> Result<(), sqlx::Error> {
-    let both = "UPDATE google_pending SET sealed = $2 WHERE state = $1";
+/// `finish_hash` is the SHA-256 of the code that goes back to the app.
+pub(crate) async fn finish(
+    db: &Db,
+    state: &str,
+    sealed: &str,
+    finish_hash: &[u8],
+) -> Result<(), sqlx::Error> {
+    let both = "UPDATE google_pending SET sealed = $2, finish_hash = $3 WHERE state = $1";
     on_db!(db, both, both, |sql, pool| sqlx::query(sql)
         .bind(state)
         .bind(sealed)
+        .bind(finish_hash)
         .execute(pool)
         .await
         .map(|_| ()))
 }
 
 /// Takes a finished sign in out and gives its sealed tokens. Taking the row
-/// out is what makes the hand over happen once.
-pub(crate) async fn take(db: &Db, challenge: &str, minutes: i32) -> Result<Option<String>, sqlx::Error> {
+/// out is what makes the hand over happen once. The verifier alone is not
+/// enough: the poll also needs the code that went back to the app,
+/// `code_hash` is its SHA-256.
+pub(crate) async fn take(
+    db: &Db,
+    challenge: &str,
+    code_hash: &[u8],
+    minutes: i32,
+) -> Result<Option<String>, sqlx::Error> {
     let taken: Option<(String,)> = on_db!(
         db,
         r"
 DELETE FROM google_pending
-WHERE challenge = $1 AND sealed IS NOT NULL AND created_at > now() - make_interval(mins => $2)
+WHERE challenge = $1 AND sealed IS NOT NULL AND finish_hash = $2
+AND created_at > now() - make_interval(mins => $3)
 RETURNING sealed",
         r"
 DELETE FROM google_pending
-WHERE challenge = $1 AND sealed IS NOT NULL AND created_at > unixepoch() - $2 * 60
+WHERE challenge = $1 AND sealed IS NOT NULL AND finish_hash = $2
+AND created_at > unixepoch() - $3 * 60
 RETURNING sealed",
-        |sql, pool| sqlx::query_as(sql).bind(challenge).bind(minutes).fetch_optional(pool).await
+        |sql, pool| sqlx::query_as(sql)
+            .bind(challenge)
+            .bind(code_hash)
+            .bind(minutes)
+            .fetch_optional(pool)
+            .await
     )?;
     Ok(taken.map(|(sealed,)| sealed))
 }

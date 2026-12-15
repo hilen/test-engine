@@ -346,12 +346,13 @@ async fn discord_callback(State(state): State<AuthState>, Query(answer): Query<G
     outcome_page(&state, Provider::Discord, finished)
 }
 
-/// A login that has its user, with what goes back to its app.
-struct Finished {
-    hand_back: HandBack,
-    challenge: String,
+/// A login that has its user, with what goes back to its app. A Google
+/// access sign in ends the same way.
+pub(crate) struct Finished {
+    pub(crate) hand_back: HandBack,
+    pub(crate) challenge: String,
     /// The one time code the poll needs, `None` for `HandBack::Code`.
-    code:      Option<String>,
+    pub(crate) code:      Option<String>,
 }
 
 /// Runs `exchange` and gives the waiting login its user. `None` when no login
@@ -448,7 +449,7 @@ fn outcome_page(
 }
 
 /// Sends the code back to the app on the way it asked for.
-fn hand_back_page(app: &str, finished: &Finished) -> Response {
+pub(crate) fn hand_back_page(app: &str, finished: &Finished) -> Response {
     match (finished.hand_back, &finished.code) {
         (HandBack::Loopback(port), Some(code)) => {
             Redirect::to(&HandBack::loopback_url(port, code)).into_response()
@@ -480,7 +481,7 @@ async fn done_page(State(state): State<AuthState>) -> Response {
     done(&state.config.app_name)
 }
 
-fn done(app: &str) -> Response {
+pub(crate) fn done(app: &str) -> Response {
     page(
         app,
         &format!("You are signed in to {app}"),
