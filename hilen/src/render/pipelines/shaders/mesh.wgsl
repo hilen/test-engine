@@ -672,9 +672,18 @@ fn lit_smooth(in: SmoothOutput) -> vec4<f32> {
     return shade_sampled(sampled_smooth(in), in.instance);
 }
 
+// A texel of the normal map as a tangent space normal. A 2 channel map, like
+// BC5, stores no z, and a stored z under 0.5 would point into the surface,
+// which no tangent space normal does, so there z comes back from x and y.
+fn tangent_normal(texel: vec3<f32>) -> vec3<f32> {
+    let xy = texel.xy * 2.0 - 1.0;
+    let rebuilt = sqrt(saturate(1.0 - dot(xy, xy)));
+    return vec3<f32>(xy, select(texel.z * 2.0 - 1.0, rebuilt, texel.z < 0.5));
+}
+
 // `tint` is the vertex color, encoded sRGB like every color.
 fn sample_maps(pos: vec4<f32>, uv: vec2<f32>, normal: vec3<f32>, index: u32, tint: vec4<f32>) -> Sampled {
-    let map = textureSample(normal_texture, normal_sampler, uv).xyz * 2.0 - 1.0;
+    let map = tangent_normal(textureSample(normal_texture, normal_sampler, uv).xyz);
     return sample_with_normal(pos, uv, normal, index, tint, map);
 }
 
@@ -720,9 +729,9 @@ fn triplanar_read(t: texture_2d<f32>, s: sampler, x: Plane, y: Plane, z: Plane, 
 // Ben Golus, "Normal Mapping for a Triplanar Shader", in the node's space.
 // A mirrored side mirrors its slope with it.
 fn triplanar_normal(x: Plane, y: Plane, z: Plane, w: vec3<f32>, n: vec3<f32>, scale: f32) -> vec3<f32> {
-    var tx = textureSampleGrad(normal_texture, normal_sampler, x.uv, x.dx, x.dy).xyz * 2.0 - 1.0;
-    var ty = textureSampleGrad(normal_texture, normal_sampler, y.uv, y.dx, y.dy).xyz * 2.0 - 1.0;
-    var tz = textureSampleGrad(normal_texture, normal_sampler, z.uv, z.dx, z.dy).xyz * 2.0 - 1.0;
+    var tx = tangent_normal(textureSampleGrad(normal_texture, normal_sampler, x.uv, x.dx, x.dy).xyz);
+    var ty = tangent_normal(textureSampleGrad(normal_texture, normal_sampler, y.uv, y.dx, y.dy).xyz);
+    var tz = tangent_normal(textureSampleGrad(normal_texture, normal_sampler, z.uv, z.dx, z.dy).xyz);
     tx.x *= select(-1.0, 1.0, n.x >= 0.0);
     ty.x *= select(-1.0, 1.0, n.y >= 0.0);
     tz.x *= select(1.0, -1.0, n.z >= 0.0);

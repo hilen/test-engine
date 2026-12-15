@@ -41,7 +41,7 @@ impl SceneSetup for Textures {
             .push(Light::point(Vec3::new(-3.0, 3.0, 3.0)).intensity(4.0).range(12.0));
 
         let crate_texture = Image::get("crate_box.png");
-        let bumps = bump_normal_map();
+        let bumps = bump_normal_map("bumps_normal_map", true);
 
         self.make_node::<Prop>(Shape3::Plane(14.0), Vec3::ZERO)
             .set_color(Color::hex("#b0b8c0"))
@@ -68,8 +68,10 @@ impl SceneSetup for Textures {
     }
 }
 
-/// A grid of round bumps as a tangent space normal map, green up.
-fn bump_normal_map() -> Weak<Image> {
+/// A grid of round bumps as a tangent space normal map, green up. Without
+/// `with_z` the blue channel holds 0, the way a 2 channel map like BC5
+/// decodes.
+pub(crate) fn bump_normal_map(name: &str, with_z: bool) -> Weak<Image> {
     let cell = MAP_SIZE / BUMPS;
     let radius: f32 = cell.lossy_convert() * 0.4;
     let mut data = Vec::with_capacity((MAP_SIZE * MAP_SIZE * 4) as usize);
@@ -89,15 +91,17 @@ fn bump_normal_map() -> Weak<Image> {
                 Vec3::Z
             }
             .normalize();
-            for channel in [normal.x, normal.y, normal.z] {
+            for channel in [normal.x, normal.y] {
                 let byte: u8 = ((channel * 0.5 + 0.5) * 255.0).round().lossy_convert();
                 data.push(byte);
             }
+            let z: u8 = ((normal.z * 0.5 + 0.5) * 255.0).round().lossy_convert();
+            data.push(if with_z { z } else { 0 });
             data.push(255);
         }
     }
 
-    Image::from_raw_data(data, "bumps_normal_map", Size::new(MAP_SIZE, MAP_SIZE), 4)
+    Image::from_raw_data(data, name, Size::new(MAP_SIZE, MAP_SIZE), 4)
 }
 
 impl SceneTest for Textures {

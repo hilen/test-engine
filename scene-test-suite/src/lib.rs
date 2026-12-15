@@ -110,6 +110,7 @@ mod transform_handle;
 mod transparency;
 mod triangle_picking;
 mod triplanar;
+mod two_channel_normals;
 mod unlit;
 mod vertex_colors;
 mod view_points;

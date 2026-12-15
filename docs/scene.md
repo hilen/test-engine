@@ -385,6 +385,12 @@ keeps a red box red under a blue sun. No tangents are stored, the shader builds 
 derivatives of the position and the uv. A `color` with alpha below one makes the
 node translucent, see below.
 
+A 2 channel normal map, like BC5, stores only x and y, and decodes with a blue of 0.
+A stored z under 0.5 would point into the surface, which no tangent space normal
+does, so `tangent_normal` in `mesh.wgsl` rebuilds z there as the root of 1 minus x²
+minus y². A 3 channel map draws as before. The scene test `Two channel normals`
+draws a box with the same bumps both ways and holds both to 1 block of colors.
+
 `metallic_roughness_map` holds metallic in its blue channel and roughness in its
 green, as glTF packs them. The shader multiplies `metallic` and `roughness` by
 them per pixel, so a circuit board with a factor of 1 gets shiny pads and a dull
