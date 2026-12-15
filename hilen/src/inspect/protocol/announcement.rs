@@ -7,7 +7,7 @@ use anyhow::Result;
 use mdns_sd::{ServiceDaemon, ServiceInfo};
 
 #[cfg(not(apple))]
-use super::SERVICE_TYPE;
+use super::{SERVICE_TYPE, announce_text};
 #[cfg(apple)]
 use crate::inspect::bonjour::{Held, announce_held};
 
@@ -29,6 +29,8 @@ type Held = ServiceDaemon;
 
 #[cfg(not(apple))]
 fn announce_held(app_id: &str, name: &str, port: u16) -> Result<Held> {
+    let text = announce_text(app_id, name);
+    let text: Vec<(&str, &str)> = text.iter().map(|(key, value)| (*key, value.as_str())).collect();
     let daemon = ServiceDaemon::new()?;
     daemon.register(
         ServiceInfo::new(
@@ -37,7 +39,7 @@ fn announce_held(app_id: &str, name: &str, port: u16) -> Result<Held> {
             &format!("{app_id}.local."),
             "",
             port,
-            &[("app_id", app_id), ("name", name)][..],
+            &text[..],
         )?
         .enable_addr_auto(),
     )?;

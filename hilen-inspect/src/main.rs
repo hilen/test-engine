@@ -27,7 +27,7 @@ use hilen::{
     ui::{Code, NamedKey},
 };
 use hot::Target;
-use reach::{NO_APPS, apps, connect, given, save_cache};
+use reach::{NO_APPS, app_line, apps, connect, given, save_cache};
 use serde_json::{Value, json, to_string_pretty, to_value};
 use tokio::time::{Instant, timeout};
 use window::send;
@@ -116,8 +116,10 @@ async fn main() -> Result<()> {
         if apps.is_empty() {
             bail!(NO_APPS);
         }
-        for (id, addr) in &apps {
-            println!("{id} at {addr}");
+        let mut apps: Vec<_> = apps.into_iter().collect();
+        apps.sort_by(|(a, _), (b, _)| a.cmp(b));
+        for (id, app) in &apps {
+            println!("{}", app_line(id, app));
         }
         return Ok(());
     }

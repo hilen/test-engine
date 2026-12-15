@@ -25,7 +25,7 @@ use crate::inspect::bonjour;
 #[cfg(hot)]
 use crate::inspect::hot_swap;
 #[cfg(all(not_wasm, not(apple)))]
-use crate::inspect::protocol::SERVICE_TYPE;
+use crate::inspect::protocol::{SERVICE_TYPE, announce_text};
 #[cfg(not_wasm)]
 use crate::inspect::{
     MARKER,
@@ -195,19 +195,24 @@ impl InspectService {
             bonjour::announce(app_id, &Self::app_name(), port)?;
             // The daemon lives to the end of this task, like the listener.
             #[cfg(not(apple))]
-            let mdns = ServiceDaemon::new()?;
-            #[cfg(not(apple))]
-            mdns.register(
-                ServiceInfo::new(
-                    SERVICE_TYPE,
-                    app_id,
-                    &format!("{app_id}.local."),
-                    "",
-                    port,
-                    &[("app_id", app_id), ("name", Self::app_name().as_str())][..],
-                )?
-                .enable_addr_auto(),
-            )?;
+            let _mdns = {
+                let text = announce_text(app_id, &Self::app_name());
+                let text: Vec<(&str, &str)> =
+                    text.iter().map(|(key, value)| (*key, value.as_str())).collect();
+                let mdns = ServiceDaemon::new()?;
+                mdns.register(
+                    ServiceInfo::new(
+                        SERVICE_TYPE,
+                        app_id,
+                        &format!("{app_id}.local."),
+                        "",
+                        port,
+                        &text[..],
+                    )?
+                    .enable_addr_auto(),
+                )?;
+                mdns
+            };
 
             info!("Inspect server on port: {port}");
 

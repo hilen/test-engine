@@ -13,8 +13,11 @@ in the `local` repo for the pattern.
 With the feature on, the app starts an inspect server at launch, a release build only with
 `HILEN_INSPECT=1`, see [Release builds](#release-builds)
 (`hilen/src/inspect/`): a TCP listener, advertised over mDNS
-as `_hilen-inspect._tcp.local.` with the app instance id as `app_id` and the name of
-the exe as `name` in the TXT record. No config,
+as `_hilen-inspect._tcp.local.` with the app instance id as `app_id`, the name of
+the exe as `name`, the process id as `pid` and the host name of the machine as
+`machine` in the TXT record, `protocol/announce_text.rs`. A tool that announces an app
+in its place, like the page bridge, tells its own process. `hilen-inspect apps` prints
+them on each line, like `HUVIOU at 127.0.0.1:7435, codeloom, pid 77753 on m1`. No config,
 any number of apps per machine. The first app on a device takes the port 7435,
 `FIXED_PORT` in `protocol/mod.rs`, every other app takes a free port of the system. So
 a tool that can not search the network still finds 1 app by the address of the device,

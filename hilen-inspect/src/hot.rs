@@ -54,7 +54,7 @@ impl Target {
                     places.push(fixed);
                 }
                 if search {
-                    for found in discover().await?.into_values() {
+                    for found in discover().await?.into_values().map(|app| app.addr) {
                         if found.ip() == addr.ip() && !places.contains(&found) {
                             places.push(found);
                         }
@@ -103,7 +103,7 @@ async fn ask(addr: SocketAddr) -> Option<(Client, Option<String>, bool)> {
     }
 }
 
-async fn loaders(apps: HashMap<String, SocketAddr>) -> Vec<Loader> {
+async fn loaders(apps: impl IntoIterator<Item = (String, SocketAddr)>) -> Vec<Loader> {
     let mut found = vec![];
     for (id, addr) in apps {
         if let Some((client, library, raw)) = ask(addr).await {
@@ -150,7 +150,7 @@ async fn loader(app: Option<String>, target: &Target) -> Result<Loader> {
         );
     }
 
-    let mut found = loaders(discover().await?).await;
+    let mut found = loaders(discover().await?.into_iter().map(|(id, app)| (id, app.addr))).await;
     if let Some(app) = app {
         found.retain(|loader| loader.id == app);
     }
@@ -319,10 +319,13 @@ async fn wait_for(old: SocketAddr, target: &Target, library: &str) -> Result<()>
     let deadline = Instant::now() + SWAP_WAIT;
     while Instant::now() < deadline {
         sleep(POLL).await;
-        let found = if matches!(target, Target::Search) {
-            let mut found = discover().await?;
-            found.retain(|_, addr| addr.ip() == old.ip());
-            found
+        let found: HashMap<String, SocketAddr> = if matches!(target, Target::Search) {
+            discover()
+                .await?
+                .into_iter()
+                .map(|(id, app)| (id, app.addr))
+                .filter(|(_, addr)| addr.ip() == old.ip())
+                .collect()
         } else {
             let places = target.places(true).await?;
             places.into_iter().map(|addr| (addr.to_string(), addr)).collect()

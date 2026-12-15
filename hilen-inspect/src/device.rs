@@ -148,7 +148,7 @@ impl Device {
         let bases = self.bases().await;
         let mut ports = vec![FIXED_PORT];
         if search {
-            let apps: Vec<SocketAddr> = discover().await?.into_values().collect();
+            let apps: Vec<SocketAddr> = discover().await?.into_values().map(|app| app.addr).collect();
             ports.extend(ports_at(&bases, &apps));
         }
         Ok(with_ports(&bases, &ports))

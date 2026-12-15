@@ -12,7 +12,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use hilen::inspect::protocol::{Client, FIXED_PORT, InspectorCommand, discover};
+use hilen::inspect::protocol::{Client, FIXED_PORT, FoundApp, InspectorCommand, discover};
 use serde_json::{from_str, to_string};
 use tokio::{net::lookup_host, time::timeout};
 
@@ -60,9 +60,9 @@ fn has_port(text: &str) -> bool {
 
 /// The apps to pick from: the one at the given address, or what a search of
 /// the network finds.
-pub(super) async fn apps(addr: Option<SocketAddr>) -> Result<HashMap<String, SocketAddr>> {
+pub(super) async fn apps(addr: Option<SocketAddr>) -> Result<HashMap<String, FoundApp>> {
     match addr {
-        Some(addr) => Ok(HashMap::from([(GIVEN.to_string(), addr)])),
+        Some(addr) => Ok(HashMap::from([(GIVEN.to_string(), FoundApp::at(addr))])),
         None => discover().await,
     }
 }
@@ -137,24 +137,43 @@ fn cached_addr(app: Option<&str>) -> Option<SocketAddr> {
     }
 }
 
-pub(super) fn save_cache(apps: &HashMap<String, SocketAddr>) -> Result<()> {
-    write(cache_path(), to_string(apps)?)?;
+pub(super) fn save_cache(apps: &HashMap<String, FoundApp>) -> Result<()> {
+    let addresses: HashMap<&String, SocketAddr> = apps.iter().map(|(id, app)| (id, app.addr)).collect();
+    write(cache_path(), to_string(&addresses)?)?;
     Ok(())
 }
 
-fn resolve(apps: &HashMap<String, SocketAddr>, app: Option<String>) -> Result<SocketAddr> {
+/// 1 line of `apps`: the id and the address, then the name, the process
+/// and the machine that the announce of the app tells.
+pub(super) fn app_line(id: &str, app: &FoundApp) -> String {
+    let mut line = format!("{id} at {}", app.addr);
+    if let Some(name) = &app.name {
+        line += &format!(", {name}");
+    }
+    match app.pid {
+        Some(pid) => line += &format!(", pid {pid}"),
+        None if app.name.is_some() => line += ", an older build that tells no pid",
+        None => {}
+    }
+    if let Some(machine) = &app.machine {
+        line += &format!(" on {machine}");
+    }
+    line
+}
+
+fn resolve(apps: &HashMap<String, FoundApp>, app: Option<String>) -> Result<SocketAddr> {
     let ids = || apps.keys().cloned().collect::<Vec<_>>().join(", ");
 
     if let Some(id) = app {
         return match apps.get(&id) {
-            Some(addr) => Ok(*addr),
+            Some(found) => Ok(found.addr),
             None => bail!("App {id} not found. Running apps: {}", ids()),
         };
     }
 
     match apps.len() {
         0 => bail!(NO_APPS),
-        1 => Ok(*apps.values().next().unwrap()),
+        1 => Ok(apps.values().next().unwrap().addr),
         _ => bail!("Multiple apps running, pass --app. Running apps: {}", ids()),
     }
 }
@@ -164,10 +183,28 @@ mod tests {
     use std::time::Duration;
 
     use anyhow::Result;
-    use hilen::inspect::protocol::{Client, FIXED_PORT};
+    use hilen::inspect::protocol::{Client, FIXED_PORT, FoundApp};
     use tokio::{net::TcpListener, runtime::Builder, time::Instant};
 
-    use super::{answers_within, given, has_port};
+    use super::{answers_within, app_line, given, has_port};
+
+    #[test]
+    fn a_line_of_apps_tells_the_process_and_the_machine() -> Result<()> {
+        let mut app = FoundApp::at("192.168.0.11:7435".parse()?);
+        assert_eq!(app_line("GIVEN", &app), "GIVEN at 192.168.0.11:7435");
+        app.name = Some("banda".to_string());
+        assert_eq!(
+            app_line("FRIROS", &app),
+            "FRIROS at 192.168.0.11:7435, banda, an older build that tells no pid"
+        );
+        app.pid = Some(77_753);
+        app.machine = Some("m1".to_string());
+        assert_eq!(
+            app_line("HUVIOU", &app),
+            "HUVIOU at 192.168.0.11:7435, banda, pid 77753 on m1"
+        );
+        Ok(())
+    }
 
     #[test]
     fn an_app_that_takes_the_connection_and_stays_silent_is_reported() -> Result<()> {

@@ -20,7 +20,7 @@ use anyhow::bail;
 use anyhow::{Context, Result};
 
 #[cfg(apple)]
-use crate::inspect::protocol::SERVICE_TYPE;
+use crate::inspect::protocol::{SERVICE_TYPE, announce_text};
 
 /// `_DNSServiceRef_t`, only ever behind a pointer here.
 #[cfg(apple)]
@@ -87,8 +87,10 @@ fn register(app_id: &str, app_name: &str, port: u16) -> Result<*mut Service> {
     let name = CString::new(app_id)?;
     // The system wants the type alone, the domain is its own choice.
     let service_type = CString::new(SERVICE_TYPE.trim_end_matches(".local."))?;
-    let mut text = text_record("app_id", app_id)?;
-    text.extend(text_record("name", app_name)?);
+    let mut text = vec![];
+    for (key, value) in announce_text(app_id, app_name) {
+        text.extend(text_record(key, &value)?);
+    }
 
     let mut service = null_mut();
     // SAFETY: every pointer lives over the call, and the system copies what

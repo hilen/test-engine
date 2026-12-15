@@ -243,8 +243,6 @@ fn keep_log(path: &PathBuf, level: &str, line: &str) {
 
 #[cfg(test)]
 mod test {
-    use std::net::SocketAddr;
-
     use anyhow::Result;
     use futures_util::{SinkExt, StreamExt};
     use hilen::inspect::protocol::{AppCommand, Client, InspectorCommand, discover};
@@ -290,7 +288,7 @@ mod test {
         // search ends soon after the first app it hears.
         let mut port = None;
         for _ in 0..5 {
-            port = discover().await?.get(&app_id).map(SocketAddr::port);
+            port = discover().await?.get(&app_id).map(|app| app.addr.port());
             if port.is_some() {
                 break;
             }

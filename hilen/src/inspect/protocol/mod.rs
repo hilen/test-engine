@@ -1,4 +1,6 @@
 #[cfg(not_wasm)]
+mod announce_text;
+#[cfg(not_wasm)]
 mod announcement;
 mod app_command;
 #[cfg(not_wasm)]
@@ -9,9 +11,11 @@ mod transport;
 pub mod ui;
 
 #[cfg(not_wasm)]
+pub(crate) use self::announce_text::announce_text;
+#[cfg(not_wasm)]
 pub use self::{
     announcement::{Announcement, announce},
-    discovery::discover,
+    discovery::{FoundApp, discover},
     transport::*,
 };
 pub use self::{app_command::*, inspector_command::*};
