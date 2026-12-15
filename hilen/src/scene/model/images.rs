@@ -1,43 +1,95 @@
 //! Decodes the embedded images of a model off the main thread.
 
-use super::parse::ModelSource;
+use anyhow::Result;
+#[cfg(any(wasm, not(feature = "model-formats")))]
+use anyhow::bail;
 
-/// Decodes every embedded image and builds its mip levels, spread over
-/// the cores, so the upload on the main thread only makes the textures. A
-/// map with 1510 png images froze its window while the main thread
-/// decoded them. An image that does not decode keeps no levels, the upload
-/// then loads it the old way and reports it. A browser decodes a jpeg
-/// itself, so wasm leaves every image to the upload. Any thread.
+use super::parse::{EmbeddedImage, ModelSource};
+#[cfg(not_wasm)]
+use crate::image::TextureRawData;
+use crate::image::{TextureLevels, ktx_texture};
+
+/// Decodes every embedded image that has no levels yet and builds its mip
+/// levels, spread over the cores, so the upload on the main thread only
+/// makes the textures. A map with 1510 png images froze its window while
+/// the main thread decoded them. An image that does not decode keeps no
+/// levels, the upload then loads it the old way and reports it. Any thread.
 pub(crate) fn decode(source: &mut ModelSource) {
+    let images: Vec<&mut EmbeddedImage> = source
+        .images
+        .iter_mut()
+        .filter(|image| image.levels.is_none() && decodes_here(&image.bytes))
+        .collect();
+    if images.is_empty() {
+        return;
+    }
     #[cfg(not_wasm)]
     {
         use std::{num::NonZeroUsize, thread};
 
-        use crate::image::TextureRawData;
-
-        let images = &mut source.images;
-        if images.is_empty() {
-            return;
-        }
+        let mut images = images;
         let workers = thread::available_parallelism().map_or(1, NonZeroUsize::get).min(images.len());
         let chunk = images.len().div_ceil(workers);
         thread::scope(|scope| {
             for slice in images.chunks_mut(chunk) {
                 scope.spawn(move || {
                     for image in slice {
-                        match TextureRawData::from_file_bytes(&image.bytes) {
-                            Ok(raw) => image.levels = Some(raw.into_levels()),
-                            Err(err) => {
-                                log::warn!("{} did not decode, the upload tries again: {err}", image.name);
-                            }
-                        }
+                        decode_one(image);
                     }
                 });
             }
         });
     }
     #[cfg(wasm)]
-    let _ = source;
+    for image in images {
+        decode_one(image);
+    }
+}
+
+/// A browser decodes a jpeg itself, so wasm leaves every image to the
+/// upload but a KTX2 one, which a browser does not read.
+fn decodes_here(bytes: &[u8]) -> bool {
+    cfg!(not_wasm) || ktx_texture::is_ktx2(bytes)
+}
+
+fn decode_one(image: &mut EmbeddedImage) {
+    let decoded = if ktx_texture::is_ktx2(&image.bytes) {
+        ktx_levels(&image.bytes)
+    } else {
+        file_levels(&image.bytes)
+    };
+    match decoded {
+        Ok(levels) => image.levels = Some(levels),
+        Err(err) => log::warn!("{} did not decode, the upload tries again: {err}", image.name),
+    }
+}
+
+/// The levels a KTX2 file holds, every one of them made ahead.
+#[cfg(feature = "model-formats")]
+fn ktx_levels(bytes: &[u8]) -> Result<TextureLevels> {
+    ktx_texture::levels(bytes)
+}
+
+#[cfg(not(feature = "model-formats"))]
+fn ktx_levels(bytes: &[u8]) -> Result<TextureLevels> {
+    bail!(
+        "a KTX2 picture of {} bytes needs the model-formats feature",
+        bytes.len()
+    )
+}
+
+/// The levels of a png or a jpeg, built from its pixels.
+#[cfg(not_wasm)]
+fn file_levels(bytes: &[u8]) -> Result<TextureLevels> {
+    TextureRawData::from_file_bytes(bytes).map(TextureRawData::into_levels)
+}
+
+#[cfg(wasm)]
+fn file_levels(bytes: &[u8]) -> Result<TextureLevels> {
+    bail!(
+        "a browser decodes the {} bytes of a png or a jpeg itself",
+        bytes.len()
+    )
 }
 
 #[cfg(all(test, not_wasm))]

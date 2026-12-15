@@ -16,7 +16,7 @@ use crate::{
         pipelines::mesh_binds::{instances_bind, opaque_bind, storage_bind, textures_at, view_bind},
         vertex_layout::VertexLayout,
     },
-    scene::Sky,
+    scene::{Sky, WireframeSurfaces},
     window::{Window, hides_covered_pixels},
 };
 
@@ -128,6 +128,11 @@ impl MeshPipeline {
             render_pass.set_bind_group(1, instances_bind, &[]);
         }
 
+        let surfaces = if depth {
+            WireframeSurfaces::Shaded
+        } else {
+            self.surfaces()
+        };
         // Solid first, its depth spares the cut out nodes behind it.
         let rounds: &[Round] = if depth {
             &[Round::Photo]
@@ -147,8 +152,7 @@ impl MeshPipeline {
                 draws.sort_by(|a, b| a.3.total_cmp(&b.3));
             }
             for (key, drawn, textures, _) in draws {
-                render_pass.set_bind_group(3, textures_at(&self.textures, textures), &[]);
-                let pipelines = match round {
+                let look = match round {
                     Round::Photo => {
                         let [plain, cutout] = self.depth.as_ref().expect("made before the photo draws");
                         if key.cutout { cutout } else { plain }
@@ -160,8 +164,24 @@ impl MeshPipeline {
                     Round::CutoutColor if key.base_only() => &self.base_cutout,
                     Round::CutoutColor => &self.cutout,
                 };
-                set_mesh(render_pass, &key.mesh, pipelines);
-                if key.mesh.smooth_colors {
+                let surface = match (surfaces, round) {
+                    (WireframeSurfaces::Shaded, _) => Some(look),
+                    (WireframeSurfaces::DepthOnly, Round::Solid | Round::CutoutDepth) => {
+                        Some(&self.cutout_depth)
+                    }
+                    _ => None,
+                };
+                let edges = self
+                    .wireframe_pipelines
+                    .as_ref()
+                    .filter(|_| self.wireframe.is_some() && !depth && round != Round::CutoutDepth);
+                // With no surface the mesh binds through the edge pipelines.
+                let Some(bound) = surface.or(edges) else {
+                    continue;
+                };
+                render_pass.set_bind_group(3, textures_at(&self.textures, textures), &[]);
+                set_mesh(render_pass, &key.mesh, bound);
+                if key.mesh.smooth_colors && surfaces == WireframeSurfaces::Shaded {
                     let smooth = self.smooth.as_ref().expect("made when the node was added");
                     let pipeline = match (depth, key.cutout) {
                         (false, false) => Some(&smooth.opaque),
@@ -175,7 +195,7 @@ impl MeshPipeline {
                         render_pass.set_pipeline(pipeline);
                     }
                 }
-                if key.mesh.flowing && !depth {
+                if key.mesh.flowing && !depth && surfaces == WireframeSurfaces::Shaded {
                     let flow = self.flow.as_ref().expect("made when the node was added");
                     render_pass.set_pipeline(&flow.opaque);
                 }
@@ -184,12 +204,11 @@ impl MeshPipeline {
                 // attribute still names the real slot for the fragment stage.
                 render_pass.set_vertex_buffer(1, self.opaque_instances.elements(drawn.clone()));
                 let count = drawn.end - drawn.start;
-                render_pass.draw_indexed(0..key.mesh.index_count, 0, 0..count);
-                if let (Some(wireframe), false) = (&self.wireframe_pipelines, depth)
-                    && self.wireframe
-                    && round != Round::CutoutDepth
-                {
-                    draw_edges(render_pass, &key.mesh, wireframe, count);
+                if surface.is_some() {
+                    render_pass.draw_indexed(0..key.mesh.index_count, 0, 0..count);
+                }
+                if let Some(edges) = edges {
+                    draw_edges(render_pass, &key.mesh, edges, count);
                 }
             }
         }
@@ -206,15 +225,22 @@ impl MeshPipeline {
         let range = self.transparent.range().clone();
         let stride = MeshInstance::VERTEX_LAYOUT.array_stride;
 
+        // Under a wireframe with no surfaces only the edges draw.
+        let shaded = self.surfaces() == WireframeSurfaces::Shaded;
         let textures = std::mem::take(&mut self.transparent_textures);
         for (i, (key, textures)) in self.transparent_keys.drain(..).zip(textures).enumerate() {
             render_pass.set_bind_group(3, textures_at(&self.textures, textures), &[]);
-            set_mesh(render_pass, &key.mesh, &self.translucent);
-            if key.mesh.smooth_colors {
+            let bound = if shaded {
+                &self.translucent
+            } else {
+                self.wireframe_pipelines.as_ref().expect("made when the wireframe shows")
+            };
+            set_mesh(render_pass, &key.mesh, bound);
+            if shaded && key.mesh.smooth_colors {
                 let smooth = self.smooth.as_ref().expect("made when the node was added");
                 render_pass.set_pipeline(&smooth.translucent);
             }
-            if key.mesh.flowing {
+            if shaded && key.mesh.flowing {
                 let flow = self.flow.as_ref().expect("made when the node was added");
                 render_pass.set_pipeline(&flow.translucent);
             }
@@ -222,9 +248,11 @@ impl MeshPipeline {
             // this node, its `index` attribute still names the real slot.
             let start = range.start + u64::try_from(i).expect("node count fits u64") * stride;
             render_pass.set_vertex_buffer(1, self.transparent.buffer().slice(start..range.end));
-            render_pass.draw_indexed(0..key.mesh.index_count, 0, 0..1);
+            if shaded {
+                render_pass.draw_indexed(0..key.mesh.index_count, 0, 0..1);
+            }
             if let Some(wireframe) = &self.wireframe_pipelines
-                && self.wireframe
+                && self.wireframe.is_some()
             {
                 draw_edges(render_pass, &key.mesh, wireframe, 1);
             }

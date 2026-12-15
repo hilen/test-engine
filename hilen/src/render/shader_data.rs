@@ -147,6 +147,8 @@ pub struct SceneUniform {
     pub stars:         [crate::gm::volume::Vec4; 3],
     /// The clock of a flowing mesh in x, see `SceneBase::flow_time`.
     pub flow:          crate::gm::volume::Vec4,
+    /// `SceneBase::wireframe_color`, encoded like the frame.
+    pub wireframe:     crate::gm::volume::Vec4,
 }
 
 #[cfg(all(test, feature = "scene"))]
@@ -156,6 +158,6 @@ mod scene_test {
     #[test]
     fn scene_view_is_a_uniform() {
         assert_eq!(size_of::<SceneUniform>() % 16, 0);
-        assert_eq!(size_of::<SceneUniform>(), 1040);
+        assert_eq!(size_of::<SceneUniform>(), 1056);
     }
 }

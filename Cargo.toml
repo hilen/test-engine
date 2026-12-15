@@ -103,7 +103,16 @@ fontdb = "0.23"
 geo = { version = "0.33", default-features = false }
 glam = { version = "0.33", features = ["bytemuck"] }
 global-hotkey = "0.9"
-gltf = { version = "1.4", default-features = false, features = ["utils", "names", "KHR_materials_unlit"] }
+gltf = { version = "1.4", default-features = false, features = ["utils", "names", "extensions", "KHR_materials_unlit"] }
+ufbx = { git = "https://github.com/VladasZ/ufbx-rust", rev = "7d13bc8518b0cb64e4b99630e13639acf6ade3c2" }
+ply-rs-bw = "4.0"
+threemf = { git = "https://github.com/VladasZ/3mf-rs", rev = "1d5fba8ba2ecf81e47a611ac8650fc3b5effc67a" }
+percent-encoding = "2.3"
+ktx2 = "0.5"
+ruzstd = "0.9"
+texture2ddecoder = "0.1"
+# `experimental` holds the index sequence codec of `EXT_meshopt_compression`.
+meshopt-rs = { version = "0.1", features = ["experimental"] }
 gloo-timers = { version = "0.4", features = ["futures"] }
 glyph_brush = "0.7"
 futures-channel = "0.3"

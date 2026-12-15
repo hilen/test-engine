@@ -149,6 +149,7 @@ mod test {
             rest_joints: vec![],
             picking: true,
             triangles: None,
+            stored_vertices: 0,
         }
     }
 

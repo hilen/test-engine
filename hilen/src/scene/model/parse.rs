@@ -1,8 +1,7 @@
-use anyhow::{Result, anyhow, bail, ensure};
+use anyhow::{Result, anyhow, ensure};
 use gltf::{
-    Document, Gltf, Node, Primitive,
+    Document, Node, Primitive, Semantic,
     animation::{Interpolation as KeyInterpolation, Property, util::ReadOutputs},
-    buffer, image,
     mesh::{
         Mode,
         util::{ReadJoints, ReadWeights},
@@ -11,6 +10,7 @@ use gltf::{
 use log::warn;
 
 use super::{
+    gltf_files::{self, Buffers, ModelFiles},
     material_source::{MaterialSource, material_source},
     rig::{Channel, Clip, Interpolation, Rig, RigNode, Skin, Track},
     split::split_u16,
@@ -25,21 +25,25 @@ use crate::{
 
 /// Everything a `.glb` holds, decoded on the CPU and ready to upload.
 pub(crate) struct ModelSource {
-    pub parts:       Vec<PartSource>,
-    pub images:      Vec<EmbeddedImage>,
-    pub bounds:      Bounds,
+    pub parts:           Vec<PartSource>,
+    pub images:          Vec<EmbeddedImage>,
+    pub bounds:          Bounds,
     /// The node tree with its skins and clips, only for a file that has
     /// either.
-    pub rig:         Option<Rig>,
+    pub rig:             Option<Rig>,
     /// Every skin's joint matrices at rest, in the rig's skin order.
-    pub rest_joints: Vec<Vec<Mat4>>,
+    pub rest_joints:     Vec<Vec<Mat4>>,
     /// Whether the model keeps its triangles for `Model::hit_triangle`,
     /// see `PreparedMesh::without_picking`.
-    pub picking:     bool,
+    pub picking:         bool,
     /// The picking triangles taken before `merge::static_parts` joined
     /// the parts, so a triangle keeps its index. None takes them from
     /// the parts.
-    pub triangles:   Option<Vec<[Vec3; 3]>>,
+    pub triangles:       Option<Vec<[Vec3; 3]>>,
+    /// The vertices the source itself holds, each placed copy of a mesh
+    /// counted, before a reader gives every triangle corners of its own
+    /// or a part splits at 16 bits. See `PreparedMesh::stored_vertex_count`.
+    pub stored_vertices: usize,
 }
 
 /// One primitive of one node, or a slice of a primitive too big for 16
@@ -83,47 +87,36 @@ struct Geometry {
 }
 
 pub(crate) fn parse_glb(data: &[u8], name: &str) -> Result<ModelSource> {
-    let gltf = Gltf::from_slice(data)?;
-    let document = &gltf.document;
+    parse_gltf(data, name, None)
+}
 
-    for buffer in document.buffers() {
-        if let buffer::Source::Uri(uri) = buffer.source() {
-            bail!(
-                "{name}: buffer {} is the external file {uri}, only a .glb with embedded buffers loads",
-                buffer.index()
-            );
-        }
-    }
-    let blob = gltf
-        .blob
-        .as_deref()
-        .ok_or_else(|| anyhow!("{name}: no binary chunk, only a .glb with embedded buffers loads"))?;
-
-    let images = document
-        .images()
-        .map(|image| match image.source() {
-            image::Source::View { view, .. } => Ok(EmbeddedImage {
-                name:   format!("{name}#{}", image.index()),
-                bytes:  blob[view.offset()..view.offset() + view.length()].to_vec(),
-                levels: None,
-            }),
-            image::Source::Uri { uri, .. } => Err(anyhow!(
-                "{name}: image {} is the external file {uri}, only embedded images load",
-                image.index()
-            )),
-        })
-        .collect::<Result<Vec<_>>>()?;
+/// A `.glb` or a `.gltf`, its buffers and pictures in files read through
+/// `files`, which a `.glb` does not have.
+pub(crate) fn parse_gltf(data: &[u8], name: &str, files: Option<ModelFiles>) -> Result<ModelSource> {
+    let (document, blob) = gltf_files::open(data, name)?;
+    let document = &document;
+    let buffers = gltf_files::buffers(document, blob.as_deref(), name, files)?;
+    let images = gltf_files::images(document, &buffers, name, files)?;
 
     let scene = document
         .default_scene()
         .or_else(|| document.scenes().next())
         .ok_or_else(|| anyhow!("{name}: the file has no scene"))?;
 
-    let rig = rig(document, blob, name)?;
+    let rig = rig(document, &buffers, name)?;
 
     let mut parts = vec![];
+    let mut stored_vertices = 0;
     for node in scene.nodes() {
-        walk(&node, Mat4::IDENTITY, blob, name, rig.as_ref(), &mut parts)?;
+        walk(
+            &node,
+            Mat4::IDENTITY,
+            &buffers,
+            name,
+            rig.as_ref(),
+            &mut parts,
+            &mut stored_vertices,
+        )?;
     }
 
     let rest_joints = rig.as_ref().map_or_else(Vec::new, |rig| {
@@ -150,6 +143,7 @@ pub(crate) fn parse_glb(data: &[u8], name: &str) -> Result<ModelSource> {
         rest_joints,
         picking: true,
         triangles: None,
+        stored_vertices,
     })
 }
 
@@ -165,10 +159,11 @@ fn skinned_point(pos: Vec3, skin: &SkinVertex, joints: &[Mat4]) -> Vec3 {
 fn walk(
     node: &Node,
     parent: Mat4,
-    blob: &[u8],
+    buffers: &Buffers,
     name: &str,
     rig: Option<&Rig>,
     parts: &mut Vec<PartSource>,
+    stored_vertices: &mut usize,
 ) -> Result<()> {
     let transform = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
 
@@ -182,19 +177,20 @@ fn walk(
             )
         });
         for primitive in mesh.primitives() {
+            *stored_vertices += primitive.get(&Semantic::Positions).map_or(0, |positions| positions.count());
             parts.extend(primitive_parts(
                 &primitive,
                 transform,
                 node.index(),
                 skin,
-                blob,
+                buffers,
                 name,
             )?);
         }
     }
 
     for child in node.children() {
-        walk(&child, transform, blob, name, rig, parts)?;
+        walk(&child, transform, buffers, name, rig, parts, stored_vertices)?;
     }
 
     Ok(())
@@ -205,7 +201,7 @@ fn primitive_parts(
     transform: Mat4,
     node: usize,
     skin: Option<(usize, usize)>,
-    blob: &[u8],
+    buffers: &Buffers,
     name: &str,
 ) -> Result<Vec<PartSource>> {
     ensure!(
@@ -214,8 +210,7 @@ fn primitive_parts(
         primitive.mode()
     );
 
-    // A .glb has one binary buffer and every view points into it.
-    let reader = primitive.reader(|buffer| (buffer.index() == 0).then_some(blob));
+    let reader = primitive.reader(|buffer| gltf_files::buffer(buffers, buffer));
 
     let positions: Vec<Vec3> = reader
         .read_positions()
@@ -391,7 +386,7 @@ fn flat_shaded(
 }
 
 /// The node tree with its skins and clips, for a file that has either.
-fn rig(document: &Document, blob: &[u8], name: &str) -> Result<Option<Rig>> {
+fn rig(document: &Document, buffers: &Buffers, name: &str) -> Result<Option<Rig>> {
     if document.skins().next().is_none() && document.animations().next().is_none() {
         return Ok(None);
     }
@@ -426,7 +421,7 @@ fn rig(document: &Document, blob: &[u8], name: &str) -> Result<Option<Rig>> {
         .skins()
         .map(|skin| {
             let joints: Vec<usize> = skin.joints().map(|joint| joint.index()).collect();
-            let reader = skin.reader(|buffer| (buffer.index() == 0).then_some(blob));
+            let reader = skin.reader(|buffer| gltf_files::buffer(buffers, buffer));
             let inverse_bind: Vec<Mat4> = match reader.read_inverse_bind_matrices() {
                 Some(matrices) => matrices.map(|matrix| Mat4::from_cols_array_2d(&matrix)).collect(),
                 None => vec![Mat4::IDENTITY; joints.len()],
@@ -444,7 +439,7 @@ fn rig(document: &Document, blob: &[u8], name: &str) -> Result<Option<Rig>> {
 
     let clips = document
         .animations()
-        .map(|animation| clip(&animation, blob, name))
+        .map(|animation| clip(&animation, buffers, name))
         .collect::<Result<Vec<_>>>()?;
 
     Ok(Some(Rig {
@@ -466,12 +461,12 @@ fn push_order(node: &Node, order: &mut Vec<usize>) {
     }
 }
 
-fn clip(animation: &gltf::Animation, blob: &[u8], name: &str) -> Result<Clip> {
+fn clip(animation: &gltf::Animation, buffers: &Buffers, name: &str) -> Result<Clip> {
     let clip_name = animation.name().unwrap_or_default().to_string();
     let mut channels = vec![];
 
     for channel in animation.channels() {
-        let reader = channel.reader(|buffer| (buffer.index() == 0).then_some(blob));
+        let reader = channel.reader(|buffer| gltf_files::buffer(buffers, buffer));
         let times: Vec<f32> = reader
             .read_inputs()
             .ok_or_else(|| anyhow!("{name}: a channel of {clip_name} has no key times"))?

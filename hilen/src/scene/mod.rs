@@ -37,6 +37,8 @@ mod weld;
 pub use level_proc::scene;
 pub use rapier3d::dynamics::CoefficientCombineRule;
 
+#[cfg(feature = "model-formats")]
+pub use self::model::{ModelFile, ModelFormat};
 #[cfg(feature = "scene-tests")]
 pub use self::scene_test::step_scene;
 pub use self::{
@@ -62,7 +64,7 @@ pub use self::{
     player::{Motion, Player, WalkKeys},
     scene::{
         QueryHit, Scene, SceneBase, SceneCreation, SceneInternal, SceneSetup, SceneTemplates, TriangleHit,
-        WorldMove,
+        WireframeSurfaces, WorldMove,
     },
     scene_manager::SceneManager,
     scene_test::{MaybeSceneTest, SceneRegistrable, SceneTest, SceneTestView, register_if_scene_test},

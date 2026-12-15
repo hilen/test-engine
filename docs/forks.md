@@ -1,8 +1,9 @@
 # Forks
 
-Hilen replaces 7 crates.io crates with forks, all declared in the root `Cargo.toml`.
+Hilen replaces 9 crates.io crates with forks, all declared in the root `Cargo.toml`.
 `wgpu` and `winit` come from crates.io under the `hilen-` prefix, `wgpu_text`,
-`ffmpeg-next`, `ffmpeg-sys-next`, `openxr` and `openxr-sys` are git dependencies pinned by rev. Every fork clone lives in `~/dev/forks/<name>` with an
+`ffmpeg-next`, `ffmpeg-sys-next`, `openxr`, `openxr-sys`, `ufbx` and `threemf` are git
+dependencies pinned by rev. Every fork clone lives in `~/dev/forks/<name>` with an
 `upstream` remote next to `origin`. Why each fork exists is in [ios.md](ios.md) for wgpu
 and wgpu_text and in [tvos.md](tvos.md) for winit. This file tracks what each fork
 carries against upstream and how a fix goes upstream.
@@ -200,6 +201,42 @@ both. The `xr` feature links them, see the doc of `hilen::xr`.
 - Upstream `master` after 0.22.0, at `7914f1f` on 2026-11-11, does not build the static
   loader on Windows: its search path `build/src/loader` misses the `Release` folder of
   the Visual Studio generator. So the branch stays on the release commit.
+
+## ufbx-rust
+
+Branch `hilen` at github.com/VladasZ/ufbx-rust sits on upstream `main` at 0.11.8 with
+1 commit on top. Hilen takes it as `ufbx`, the FBX and OBJ reader of the
+`model-formats` feature, see [scene.md](scene.md).
+
+- The C code of ufbx builds for a browser, which has no C library. `build.rs`
+  defines `UFBX_NO_LIBC` and `UFBX_NO_STDIO` for wasm32, and the new `src/no_libc.rs`
+  gives the functions ufbx asks for in their place. `tests/wasm.rs` loads the default
+  cube of Blender in a wasm build. Not sent upstream.
+- `rust-toolchain.toml` with the nightly of hilen and the wasm target, so the fork
+  builds alone on a builder. Fork only.
+
+The wasm test needs a clang with the wasm target and `wasm-bindgen-test-runner`, which
+no builder has installed, nix gives both on Linux:
+
+```sh
+far --on linux 'rustup target add wasm32-unknown-unknown >/dev/null 2>&1; nix shell nixpkgs#llvmPackages.clang-unwrapped nixpkgs#llvmPackages.bintools-unwrapped nixpkgs#wasm-bindgen-cli_0_2_130 -c env CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test --target wasm32-unknown-unknown --test wasm'
+```
+
+Clippy stops on 2 errors in the generated bindings of upstream, `src/generated.rs`.
+Upstream runs only `cargo test`, its `justfile` has no lint.
+
+## 3mf-rs
+
+Branch `hilen` at github.com/VladasZ/3mf-rs sits on upstream `main` at 0.8.1 with 1
+commit on top. Hilen takes it as `threemf`, the 3MF reader of the `model-formats`
+feature.
+
+- Base materials read with no namespace prefix. The core namespace of the 3MF spec
+  holds `basematerials`, so a file that follows the spec, like the fixture
+  `assets/models/formats/formats.3mf`, writes them with no prefix, and upstream reads
+  only `m:basematerials`. Serde aliases on 2 fields, with a test in `tests/model.rs`.
+  Not sent upstream.
+- `rust-toolchain.toml` as in ufbx-rust.
 
 ## Updating a fork to the newest upstream
 

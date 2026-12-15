@@ -244,11 +244,13 @@ impl Placer {
     fn stack_hor_layout(&mut self, frame: RMut) {
         let gap = *self.all_margin.borrow();
         let pad = *self.padding.borrow();
+        let hides = *self.hides_overflow.borrow();
 
         let mut sizes = vec![];
         for view in self.view.subviews() {
             let mut view = view.weak();
-            if view.is_hidden() {
+            // Only the app's own hiding, the row decides its drops again.
+            if view.__base_view().is_hidden {
                 continue;
             }
             view.layout();
@@ -259,9 +261,24 @@ impl Placer {
             sizes.push((view, size));
         }
 
-        let row = sizes.iter().map(|(_, size)| size.height).fold(0.0, f32::max);
+        let mut kept = sizes.len();
+        let mut end = pad;
+        for (index, (_, size)) in sizes.iter().enumerate() {
+            let start = if index > 0 { end + gap } else { end };
+            if hides && start + size.width > frame.width() - pad {
+                kept = index;
+                break;
+            }
+            end = start + size.width;
+        }
+        for (index, (view, _)) in sizes.iter_mut().enumerate() {
+            view.__base_view().dropped = index >= kept;
+        }
+        let shown = &sizes[..kept];
+
+        let row = shown.iter().map(|(_, size)| size.height).fold(0.0, f32::max);
         let mut x = pad;
-        for (index, (view, size)) in sizes.iter().enumerate() {
+        for (index, (view, size)) in shown.iter().enumerate() {
             if index > 0 {
                 x += gap;
             }

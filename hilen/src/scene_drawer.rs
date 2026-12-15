@@ -553,6 +553,7 @@ impl SceneDrawer {
             space: space_data(space.as_ref()),
             stars: star_turn(space.as_ref()),
             flow: Vec4::new(scene.flow_time, 0.0, 0.0, 0.0),
+            wireframe: bytemuck::cast(scene.wireframe_color),
         };
 
         pipeline.prepare(encoder, &view, sun.shadows, sun.shadow_map_size);
@@ -571,7 +572,7 @@ impl SceneDrawer {
     ) -> Vec<Vec3> {
         let mut translucent = vec![];
         let mut extent = vec![];
-        pipeline.wireframe = scene.show_wireframe;
+        pipeline.wireframe = scene.show_wireframe.then_some(scene.wireframe_surfaces);
 
         for node in scene.nodes() {
             let shape = node.shape();

@@ -15,6 +15,8 @@ mod image;
 mod image_bind;
 #[cfg(any(wasm, test))]
 mod image_header;
+#[cfg(feature = "scene")]
+pub(crate) mod ktx_texture;
 #[cfg(all(wasm, feature = "gpu"))]
 pub(crate) mod late;
 #[cfg(wasm)]

@@ -42,6 +42,25 @@ pub(crate) type MaterialKey = (
 );
 
 impl MaterialSource {
+    /// `color` with the metallic and the roughness of a new Principled
+    /// material in Blender, for a file that has no PBR values.
+    #[cfg(feature = "model-formats")]
+    pub fn plain(color: Color) -> Self {
+        Self {
+            color,
+            metallic: 0.0,
+            roughness: 0.5,
+            texture: None,
+            metallic_roughness: None,
+            normal_map: None,
+            normal_scale: 1.0,
+            occlusion: None,
+            occlusion_strength: 1.0,
+            cutout: None,
+            unlit: false,
+        }
+    }
+
     pub fn key(&self) -> MaterialKey {
         let Self {
             color,

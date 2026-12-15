@@ -89,12 +89,30 @@ pub struct SceneBase {
     /// slab is the floor itself and is not drawn. Off by default.
     pub show_colliders: bool,
 
-    /// Draws the edges of every triangle of every node as white lines
-    /// over the scene, depth tested so a hidden edge stays hidden. Off by
-    /// default.
-    pub show_wireframe: bool,
+    /// Draws the edges of every triangle of every node as lines in
+    /// `wireframe_color`, depth tested so a hidden edge stays hidden. Off
+    /// by default.
+    pub show_wireframe:     bool,
+    /// What the nodes draw under the lines of `show_wireframe`.
+    pub wireframe_surfaces: WireframeSurfaces,
+    /// The color of the lines of `show_wireframe`, unlit and unfogged.
+    #[educe(Default = crate::gm::color::WHITE)]
+    pub wireframe_color:    Color,
 
     pub(crate) physics: Option<ScenePhysics>,
+}
+
+/// What the nodes draw under the lines of `SceneBase::show_wireframe`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WireframeSurfaces {
+    /// The nodes in their own look, the lines over them.
+    #[default]
+    Shaded,
+    /// Nothing, so every edge shows, the far ones through the near ones.
+    Skipped,
+    /// The depth of the nodes alone, so the lines draw on the background
+    /// and an edge behind a surface stays hidden.
+    DepthOnly,
 }
 
 impl SceneBase {

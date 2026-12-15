@@ -59,7 +59,7 @@ pub(crate) enum MeshDraw {
     /// Like `Cutout`, with the distance as the color.
     DepthCutout,
     /// The edges of the mesh as lines in one color, drawn from its edge
-    /// buffer over the solid draw, see `SceneBase::show_wireframe`.
+    /// buffer, see `SceneBase::show_wireframe`.
     Wireframe,
     /// Like `CutoutDepth`, and nothing within 2 units of the camera, see
     /// `f_grass_depth` in mesh.wgsl. Blades overlap many times over a pixel

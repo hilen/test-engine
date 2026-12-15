@@ -19,6 +19,17 @@ learners), the beekeeper web UI in the `local` repo at `beekeeper/web`, and kuka
 github.com/hilen/kukareker (a git client). Full visual and functional parity with each
 original is the acceptance bar. Their ports drove the gaps below.
 
+## Model files in a browser
+
+- Current: `PreparedMesh::from_model_file`, the KTX2 decode and the
+  `EXT_meshopt_compression` decode of the `model-formats` feature build for wasm32
+  with a clang from nix, see the ufbx-rust section of [forks.md](forks.md). The FBX
+  reader passes its wasm test in the fork. No other part ran in a browser, and no
+  builder has a clang with the wasm target.
+- Needed: the format fixtures and a KTX2 model in `EXT_meshopt_compression` opened in a
+  browser page, and a clang with the wasm target on the builders.
+- Blocks: the first app that opens model files in a browser.
+
 ## The own title bar on Windows and Linux in a real window
 
 - Current: `Window::set_own_title_bar`, `start_drag`, the edge resize with its 40 pixel

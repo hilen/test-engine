@@ -62,6 +62,7 @@ impl<T: ?Sized + View + 'static> __ViewIntoUnsizedOwn for T {
 impl<T: ?Sized + View> ViewSubviews for T {
     fn __manually_set_superview(&mut self, superview: WeakView) {
         self.__base_view().superview = superview;
+        self.__base_view().dropped = false;
         let weak = self.weak_view();
         self.__base_view().placer.init(weak);
     }

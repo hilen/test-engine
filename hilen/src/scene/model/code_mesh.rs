@@ -52,6 +52,20 @@ impl PreparedMesh {
         self.0.picking = false;
         self
     }
+
+    /// The vertices the GPU gets, every part's own, so a vertex on the cut
+    /// of a part too big for 16 bit indices counts once per part.
+    pub fn vertex_count(&self) -> usize {
+        self.0.parts.iter().map(|part| part.vertices.len()).sum()
+    }
+
+    /// The vertices the source stores, every placed copy of a mesh counted:
+    /// the vertex buffers of a glTF, the positions of an FBX or OBJ, the
+    /// vertex lists of a PLY or 3MF, 3 per triangle of an STL and the
+    /// vertices of a `MeshData`.
+    pub fn stored_vertex_count(&self) -> usize {
+        self.0.stored_vertices
+    }
 }
 
 impl Model {
@@ -164,6 +178,7 @@ pub(super) fn mesh_source(mesh: MeshData, colors: Colors) -> ModelSource {
         rest_joints: vec![],
         picking: true,
         triangles: None,
+        stored_vertices: mesh.vertices.len(),
     }
 }
 

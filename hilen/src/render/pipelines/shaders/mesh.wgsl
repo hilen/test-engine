@@ -1063,8 +1063,6 @@ fn f_smooth_depth_cutout(in: SmoothOutput) -> @location(0) vec4<f32> {
 // distance. Depth bias would do this, WebGPU allows it only for
 // triangles.
 const WIREFRAME_PULL: f32 = 0.002;
-// White, encoded like the frame, unlit and unfogged.
-const WIREFRAME_COLOR: vec4<f32> = vec4<f32>(1.0, 1.0, 1.0, 1.0);
 
 struct WireframeOutput {
     @location(0) color: vec4<f32>,
@@ -1074,7 +1072,7 @@ struct WireframeOutput {
 @fragment
 fn f_wireframe(in: VertexOutput) -> WireframeOutput {
     var out: WireframeOutput;
-    out.color = WIREFRAME_COLOR;
+    out.color = view.wireframe;
     out.depth = min(in.pos.z * (1.0 + WIREFRAME_PULL), 1.0);
     return out;
 }

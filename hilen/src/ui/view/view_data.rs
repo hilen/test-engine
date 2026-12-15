@@ -271,18 +271,19 @@ impl<T: ?Sized + View> ViewData for T {
     }
 
     fn is_hidden(&self) -> bool {
-        self.__base_view().is_hidden
+        let base = self.__base_view();
+        base.is_hidden || base.dropped
     }
 
     fn is_hidden_in_tree(&self) -> bool {
-        if self.__base_view().is_hidden {
+        if self.is_hidden() {
             return true;
         }
 
         let mut superview = self.__base_view().superview;
 
         while superview.is_ok() {
-            if superview.__base_view().is_hidden {
+            if superview.is_hidden() {
                 return true;
             }
             superview = superview.__base_view().superview;

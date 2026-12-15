@@ -41,7 +41,7 @@ use crate::{
         vec_buffer::VecBuffer,
         vertex_layout::VertexLayout,
     },
-    scene::{Mesh, Sky},
+    scene::{Mesh, Sky, WireframeSurfaces},
     window::{Window, msaa_sample_count},
 };
 
@@ -226,10 +226,10 @@ pub struct MeshPipeline {
     mesh_layout:         PipelineLayout,
     mesh_shader:         ShaderModule,
 
-    /// Whether this frame draws the edges of every node over it, see
-    /// `SceneBase::show_wireframe`. The pipelines are made at the first
-    /// such frame, like the depth ones.
-    pub(crate) wireframe: bool,
+    /// What this frame draws under the edges of every node, none with no
+    /// wireframe, see `SceneBase::show_wireframe`. The pipelines are made
+    /// at the first such frame, like the depth ones.
+    pub(crate) wireframe: Option<WireframeSurfaces>,
     wireframe_pipelines:  Option<[RenderPipeline; 2]>,
 
     /// Debug lines in world space, the collider wireframes, drawn after
@@ -396,7 +396,7 @@ impl MeshPipeline {
             flow: None,
             mesh_layout,
             mesh_shader,
-            wireframe: false,
+            wireframe: None,
             wireframe_pipelines: None,
             lines_pipeline,
             lines: VecBuffer::default(),
@@ -741,7 +741,7 @@ impl MeshPipeline {
             return;
         }
 
-        if self.wireframe && self.wireframe_pipelines.is_none() {
+        if self.wireframe.is_some() && self.wireframe_pipelines.is_none() {
             self.wireframe_pipelines = Some(mesh_pipelines(
                 Window::device(),
                 "mesh_wireframe",
@@ -753,7 +753,9 @@ impl MeshPipeline {
         }
 
         self.draw_batches(render_pass, frame, false);
-        self.draw_grass(render_pass);
+        if self.surfaces() == WireframeSurfaces::Shaded {
+            self.draw_grass(render_pass);
+        }
 
         // After the opaque nodes, so the sky shades only the pixels they
         // left at the far depth, a planet seen from space hides half the sky.
@@ -786,6 +788,11 @@ impl MeshPipeline {
             render_pass.set_vertex_buffer(0, self.on_top_lines.slice());
             render_pass.draw(0..6, 0..self.on_top_lines.len());
         }
+    }
+
+    /// What the nodes draw under the wireframe, their look with none.
+    fn surfaces(&self) -> WireframeSurfaces {
+        self.wireframe.unwrap_or_default()
     }
 
     fn draw_sky(&self, render_pass: &mut RenderPass) {

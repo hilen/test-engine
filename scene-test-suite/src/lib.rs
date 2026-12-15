@@ -119,6 +119,9 @@ mod water_look;
 /// The white edge lines, see `colliders`.
 #[cfg(not_wasm)]
 mod wireframe;
+/// The edge lines, see `colliders`.
+#[cfg(not_wasm)]
+mod wireframe_lines;
 mod world_move;
 
 /// Names this crate so a linker keeps it.

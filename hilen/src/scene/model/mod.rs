@@ -1,9 +1,14 @@
 mod code_mesh;
 mod edges;
+#[cfg(feature = "model-formats")]
+mod files;
+mod gltf_files;
 mod images;
 pub(crate) mod joints;
 mod material_source;
 mod merge;
+#[cfg(feature = "model-formats")]
+mod meshopt;
 mod parse;
 mod rig;
 mod split;
@@ -14,6 +19,8 @@ use std::path::Path;
 
 use log::{debug, error};
 
+#[cfg(feature = "model-formats")]
+pub use self::files::{ModelFile, ModelFormat};
 use self::parse::{ModelSource, parse_glb};
 pub use self::{
     code_mesh::{MeshData, PreparedMesh},

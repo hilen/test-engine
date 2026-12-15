@@ -12,7 +12,9 @@ impl Serialize for Placer {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where S: Serializer {
         let padding = *self.padding.borrow();
-        let mut state = serializer.serialize_struct("Placer", if padding == 0.0 { 5 } else { 6 })?;
+        let hides_overflow = *self.hides_overflow.borrow();
+        let fields = 5 + usize::from(padding != 0.0) + usize::from(hides_overflow);
+        let mut state = serializer.serialize_struct("Placer", fields)?;
 
         // Use .borrow() to access the inner value of RefCells
         state.serialize_field("rules", &*self.rules.borrow())?;
@@ -26,6 +28,9 @@ impl Serialize for Placer {
         // know, so a placer with no padding is written the way it was.
         if padding != 0.0 {
             state.serialize_field("padding", &padding)?;
+        }
+        if hides_overflow {
+            state.serialize_field("hides_overflow", &hides_overflow)?;
         }
 
         state.end()
@@ -46,6 +51,7 @@ impl<'de> Deserialize<'de> for Placer {
             has,
             fit_text,
             padding,
+            hides_overflow,
         }
 
         impl<'de> Deserialize<'de> for Field {
@@ -68,6 +74,7 @@ impl<'de> Deserialize<'de> for Placer {
                             "has" => Ok(Field::has),
                             "fit_text" => Ok(Field::fit_text),
                             "padding" => Ok(Field::padding),
+                            "hides_overflow" => Ok(Field::hides_overflow),
                             _ => Err(de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -94,6 +101,7 @@ impl<'de> Deserialize<'de> for Placer {
                 let mut has = None;
                 let mut fit_text = None;
                 let mut padding = None;
+                let mut hides_overflow = None;
 
                 while let Some(key) = map.next_key()? {
                     match key {
@@ -106,6 +114,7 @@ impl<'de> Deserialize<'de> for Placer {
                         Field::has => has = Some(map.next_value()?),
                         Field::fit_text => fit_text = Some(map.next_value()?),
                         Field::padding => padding = Some(map.next_value()?),
+                        Field::hides_overflow => hides_overflow = Some(map.next_value()?),
                     }
                 }
 
@@ -124,6 +133,7 @@ impl<'de> Deserialize<'de> for Placer {
                     // A placer saved before stacks had padding has none.
                     padding:          RefCell::new(padding.unwrap_or(0.0)),
                     wrap_around:      RefCell::new(None),
+                    hides_overflow:   RefCell::new(hides_overflow.unwrap_or(false)),
                     has:              RefCell::new(has.ok_or_else(|| de::Error::missing_field("has"))?),
                     fit_text:         RefCell::new(
                         fit_text.ok_or_else(|| de::Error::missing_field("fit_text"))?,
@@ -142,6 +152,7 @@ impl<'de> Deserialize<'de> for Placer {
             "has",
             "fit_text",
             "padding",
+            "hides_overflow",
         ];
         deserializer.deserialize_struct("Placer", FIELDS, PlacerVisitor)
     }

@@ -32,6 +32,9 @@ pub struct Placer {
     /// A subview that `all_wrap` keeps out of its rows.
     pub(crate) wrap_around: RefCell<Option<WeakView>>,
 
+    /// Whether a `stack_hor` hides what does not fit, see `hide_overflow`.
+    pub(crate) hides_overflow: RefCell<bool>,
+
     pub(crate) has: RefCell<Size<bool>>,
 
     pub(crate) fit_text: RefCell<Size<bool>>,
@@ -51,6 +54,7 @@ impl Placer {
             all_margin:       RefCell::new(0.0),
             padding:          RefCell::new(0.0),
             wrap_around:      RefCell::new(None),
+            hides_overflow:   RefCell::new(false),
             has:              RefCell::new(Size::default()),
             fit_text:         RefCell::new(Size::default()),
             custom:           RefCell::new(None),
@@ -79,6 +83,7 @@ impl Placer {
         self.rules.borrow_mut().clear();
         self.all_tiling_rules.borrow_mut().clear();
         *self.wrap_around.borrow_mut() = None;
+        *self.hides_overflow.borrow_mut() = false;
         *self.has.borrow_mut() = Size::default();
         *self.fit_text.borrow_mut() = Size::default();
         *self.custom.borrow_mut() = None;
@@ -121,6 +126,7 @@ impl PartialEq for Placer {
         self.rules == other.rules
             && self.all_tiling_rules == other.all_tiling_rules
             && self.all_margin == other.all_margin
+            && self.hides_overflow == other.hides_overflow
             && self.has == other.has
             && self.fit_text == other.fit_text
     }

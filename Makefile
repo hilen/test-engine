@@ -138,6 +138,8 @@ ci:
 	# With no `gpu` there is no wgpu and no winit, only the views.
 	cargo clippy -p hilen --no-default-features --all-targets -- -D warnings
 	cargo clippy -p hilen --no-default-features --features gpu --all-targets -- -D warnings
+	# No crate of the workspace turns the model file readers on.
+	cargo clippy -p hilen --features model-formats --all-targets -- -D warnings
 	cargo clippy -p demo --target wasm32-unknown-unknown --all-targets -- -D warnings
 	# demo turns `ui-tests` on, which hides what a plain GUI app compiles on wasm.
 	cargo clippy -p example-app --target wasm32-unknown-unknown --all-targets -- -D warnings

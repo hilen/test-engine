@@ -51,6 +51,10 @@ pub struct ViewBase {
     pub(crate) moves_sideways: bool,
 
     pub(crate) is_hidden: bool,
+    /// Hidden by the `stack_hor` it sits in, which has no room for it
+    /// whole, see `Placer::hide_overflow`. Apart from `is_hidden`, so the
+    /// row shows it again when it grows and never shows a view the app hid.
+    pub(crate) dropped:   bool,
 
     /// See `ViewData::set_opacity`.
     #[educe(Default = 1.0)]

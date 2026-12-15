@@ -274,6 +274,38 @@ per face, also with an error for a bad file. A binary STL is told by its size, s
 many start with `solid` like an ASCII one. `Model::from_prepared` then uploads it on
 the main thread. The code is `hilen/src/scene/model/stl.rs`.
 
+The `model-formats` feature reads model files of every common format.
+`PreparedMesh::from_model_file(bytes, name, files)` reads an FBX, OBJ, glTF, GLB, PLY,
+3MF or STL on any thread, picked by the ending of `name`, see `ModelFormat::of` and
+`ModelFormat::EXTENSIONS` for the filter of an open dialog. `files` reads a file the
+model names by its path from the folder of the model, like the `.mtl` of an OBJ, a
+texture or the buffer of a `.gltf`. A full path of another machine falls back to the
+name alone. A missing texture or `.mtl` leaves its look out, a missing buffer is an
+error. `PreparedMesh::read_model_file(path)` reads a file on disk and the files next
+to it, a browser has no files. The model turns y up like a glTF, STL, PLY and 3MF are
+taken as z up. The result is a `ModelFile` with the mesh and `unit_meters`, the meters
+of 1 unit of the file, `None` for STL, OBJ and PLY, which name no unit. FBX and OBJ go
+through ufbx, PLY through ply-rs-bw and 3MF through threemf, ufbx and threemf are
+forks, see [forks.md](forks.md). The code is `hilen/src/scene/model/files/`, the
+fixture is `assets/models/formats/`, 2 cubes in every format made by
+`deps/models/make_formats.py`.
+
+The same feature decodes `EXT_meshopt_compression` and KTX2 pictures in every glTF,
+`Model::get` too. A KTX2 picture in BC1 to BC7 or ASTC, in Zstandard or not, decodes to
+pixels with every mip level it holds, on every platform, see
+`hilen/src/image/ktx_texture.rs`. `PreparedMesh::replace_images` puts KTX2, png or
+jpeg bytes in place of a picture of the model by its index, for a game that ships its
+textures apart from the model. Without the feature a KTX2 picture fails to decode
+with an error that names the feature.
+
+`PreparedMesh::vertex_count` is the vertices the GPU gets, every part's own, so a
+vertex on the cut of a part over 65535 vertices counts once per part. The FBX, OBJ,
+PLY, STL and 3MF readers give each triangle 3 corners of its own.
+`PreparedMesh::stored_vertex_count` is the vertices the source stores, every placed
+copy of a mesh counted: the vertex buffers of a glTF, the positions of an FBX or OBJ,
+the vertex lists of a PLY or 3MF, 3 per triangle of an STL and the vertices of a
+`MeshData`. `Model::triangle_count` counts the triangles, see Triangle hits.
+
 Both loaders of a `.glb` join the parts of a static model that draw the same, the
 same material and the same vertex color mode, into 1 mesh with every part's place
 baked into its vertices, `merge::static_parts` in `hilen/src/scene/model/merge.rs`.
@@ -1110,7 +1142,14 @@ line pipeline on the same view uniform, depth tested against the nodes, and sit 
 little outside their solid so the faces do not cut them.
 
 `show_wireframe` on the scene draws the edge of every triangle of every node as a
-white line over the scene. A mesh builds its edge index buffer the first time a
+line in `wireframe_color`, white by default, unlit and unfogged. The color reaches the
+shader as the `wireframe` field of the scene uniform. `wireframe_surfaces` says what
+the nodes draw under the lines. `Shaded` draws them in their own look, the lines over
+them. `Skipped` draws nothing, so every edge shows, the far ones through the near
+ones. `DepthOnly` draws only the depth of the nodes, so the lines draw on the
+background and an edge behind a surface stays hidden. It draws every node through the
+depth pipelines of a cut out node, which drop only the fragments under its cutout.
+Grass draws only under `Shaded`. A mesh builds its edge index buffer the first time a
 wireframe draws it, each edge of the triangles once, so the lines cost nothing on the
 CPU per frame. It keeps no copy of its indices for that, it reads them back from the
 GPU then: a native GPU is waited for and the edges draw that frame, a browser answers
@@ -1119,8 +1158,9 @@ third of the main thread of a game that streams its ground. The wireframe pipeli
 the first frame that shows a wireframe. They use the same vertex entries and
 instances, so a model and a skinned mesh draw their edges where they stand. An edge
 lies on its own faces, so the fragment moves its depth 0.2 % of its distance toward
-the camera, depth bias is for triangles only in WebGPU. A hidden edge stays hidden,
-the edges of a translucent node show through it.
+the camera, depth bias is for triangles only in WebGPU. Under `Shaded` and
+`DepthOnly` a hidden edge stays hidden. A translucent node writes no depth, so its far
+edges show in every mode.
 
 ## Tests
 
@@ -1148,7 +1188,9 @@ a field hundreds of units long with the camera walking it, its middle check on
 the spot where a floor pixel too coarse for the maps holding it once fell through
 to the sun, `FogTest` posts fading into fog under a sky fogged at the horizon,
 the fog then pushed back and taken away, `Colliders` the wireframes off and on
-over a ball, a turned crate, the monkey and a prop without one, `Wireframe` the
+over a ball, a turned crate, the monkey and a prop without one, `Wireframe lines` the
+yellow edges of a crate, the monkey and a translucent ball with no surfaces, over the
+depth of the surfaces and over the shaded nodes, `Wireframe` the
 edges of a ball, a crate, the monkey and a translucent ball off and on, and `Mouse look` a
 player turned by a stream of captured mouse motion onto a crate, then left alone
 by the same stream once Escape freed the mouse. `Code meshes` is a terrain split

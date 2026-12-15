@@ -30,6 +30,7 @@ struct SceneUniform {
     space: vec4<f32>,
     stars: array<vec4<f32>, 3>,
     flow: vec4<f32>,
+    wireframe: vec4<f32>,
 }
 
 @group(0) @binding(0)

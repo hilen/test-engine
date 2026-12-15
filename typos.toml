@@ -16,3 +16,5 @@ numer = "numer"
 oint = "oint"
 hom = "hom"
 multline = "multline"
+# metalness - the field of the PBR material of ufbx
+metalness = "metalness"

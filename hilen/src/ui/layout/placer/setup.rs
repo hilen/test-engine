@@ -263,6 +263,14 @@ impl Placer {
         self
     }
 
+    /// A `stack_hor` hides a subview that does not fit whole in its width,
+    /// and every subview after it, so nothing is cut at its end. They show
+    /// again when the row grows. A subview the app hid stays hidden.
+    pub fn hide_overflow(&self) -> &Self {
+        *self.hides_overflow.borrow_mut() = true;
+        self
+    }
+
     /// The space a `stack_ver`, `stack_hor`, `all_ver` or `all_hor` keeps
     /// inside its edges.
     pub fn padding(&self, padding: impl ToF32) -> &Self {
