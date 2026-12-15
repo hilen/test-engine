@@ -14,8 +14,17 @@ const INTERFACE = `<node>
       <arg name="x" type="d" direction="in"/>
       <arg name="y" type="d" direction="in"/>
     </method>
+    <method name="HoldTray"/>
+    <method name="ReleaseTray"/>
   </interface>
 </node>`;
+const TRAY_UUID = 'hilen-tray@hilen.github.io';
+function steps() {
+    return Main.extensionManager;
+}
+function answer(step, invocation) {
+    step.then(() => invocation.return_value(null), (error) => invocation.return_dbus_error('org.freedesktop.DBus.Error.Failed', String(error)));
+}
 class Probe {
     pointer = Clutter.get_default_backend().get_default_seat()
         .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
@@ -59,8 +68,17 @@ class Probe {
             const [x, y] = button.get_transformed_position();
             const [width, height] = button.get_transformed_size();
             return { role, visible: button.visible, x, y, width, height };
-        });
+        })
+            // A new icon has no place until the next layout, and JSON writes
+            // its NaN as null.
+            .filter(icon => [icon.x, icon.y, icon.width, icon.height].every(Number.isFinite));
         return JSON.stringify({ windows, icons });
+    }
+    HoldTrayAsync(_args, invocation) {
+        answer(steps()._callExtensionDisable(TRAY_UUID), invocation);
+    }
+    ReleaseTrayAsync(_args, invocation) {
+        answer(steps()._callExtensionEnable(TRAY_UUID), invocation);
     }
     Click(x, y) {
         const time = GLib.get_monotonic_time();

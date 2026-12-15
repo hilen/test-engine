@@ -120,6 +120,14 @@ So the engine has a GNOME Shell extension of its own, `hilen-tray@hilen.github.i
   and environment, plus `HILEN_TRAY_HOST=child`, and hides every window of it. Such a
   window carries no process id of the app, so the extension finds the app of a window
   through `owns_window`.
+- At a login gnome-session starts the apps of the autostart before GNOME Shell turns its
+  extensions on, one after another. An extension that is turned on is `INACTIVE` until
+  the shell gets to it. So `hand_off` waits up to 30 s, `HAND_OFF_WAIT`, for the name
+  `io.github.hilen.Tray`. It stops at once when `ExtensionStateChanged` of GNOME Shell
+  says the extension failed, is out of date or was turned off by the user. Files newer
+  than the running shell load only at the next login, so they skip the wait. The icon
+  never waits, it moves into the extension when the name comes up. A copy that runs on
+  its own after the wait keeps its panel in the window list while the panel is open.
 - A process the app starts itself, like the new binary of a self update, is no client
   of the extension. `Updater::relaunch` takes `HILEN_TRAY_HOST=child` out of its
   environment, `gnome::drop_child_mark`, so it hands off again. An `off` stays.
@@ -193,8 +201,10 @@ round panel would show the clear color in its corners.
 as an accessory app, with no Dock icon and no menu. The main window never shows. It
 counts as covered for the whole run, `redraw.rs`, so the queued work runs with no frame
 of it and the panel draws on its own. It never gets a picture either, `frame_target` in
-`window/state.rs`. Wayland cannot hide a window, it shows one as soon as it has a
-picture, and winit ignores `with_visible(false)` there. No saved placement is applied to it. A headless
+`window/state.rs`. On Wayland it has no toplevel either, the winit fork keeps a window
+created with `with_visible(false)` a bare surface until it is shown, see
+[forks.md](forks.md). GNOME lists every toplevel of an app from its creation, also one
+with no picture. No saved placement is applied to it. A headless
 run ignores the hook.
 
 A bundle of such an app sets `dock = false` in the `[mac]` table of `hilen.toml`. The
@@ -219,7 +229,14 @@ run skips. It starts a headless GNOME Shell with the extension and a probe exten
 `tray/gnome/ts/probe/`, runs the tray app of that crate, and clicks with a virtual
 pointer. It checks the hand-off, the icon, the place of the panel under the icon, the
 window list, the focus, the main window with no picture, and the closes on a press on
-the desktop and on a second click. It needs GNOME Shell 45 or 46 on the machine.
+the desktop and on a second click. A second test starts the app while the probe holds
+the extension turned on and inactive, the way a login does, through the private disable
+and enable steps of the extension manager. It checks that the app waits, hands off and
+keeps its panel out of the window list. A third test runs the app with
+`HILEN_TRAY_HOST=off` and checks that it has no window in the shell before its panel
+opens. The probe goes first in `enabled-extensions`, a disable of the tray extension
+turns off and on again every extension after it. It needs GNOME Shell 45 or 46 on the
+machine.
 
 `hilen-inspect tray` plays a click on the icon of a headless app, so the panel of an
 app opens there too, and `hilen-inspect --window <n>` reads and drives it, see

@@ -3816,9 +3816,9 @@ dependencies = [
 
 [[package]]
 name = "hilen-winit"
-version = "0.30.19"
+version = "0.30.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e20efe4dd4ba8b7241ac92d131d72b04b43aa61d2bd65ef84d4b21c93e6047cc"
+checksum = "92a6d4acc2d76f2f8a908effa5da92685c8e513db31724efb037261e60bf6876"
 dependencies = [
  "ahash",
  "android-activity",

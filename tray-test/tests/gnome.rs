@@ -10,6 +10,7 @@ use std::{
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio, id},
+    sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant},
 };
 
@@ -18,13 +19,16 @@ use serde::Deserialize;
 use tokio::time::sleep;
 use zbus::{Connection, connection::Builder, fdo::DBusProxy, proxy};
 
-const WAYLAND_DISPLAY: &str = "hilen-tray-test";
+/// The tests of 1 run each get a folder and a display of their own.
+static NEXT_SESSION: AtomicUsize = AtomicUsize::new(0);
 const PANEL_TITLE: &str = "Tray panel";
 /// The `GAP` and `MARGIN` of `place.rs`, the virtual screen has a scale of 1.
 const GAP: f64 = 4.0;
 const MARGIN: f64 = 8.0;
 const SCREEN_WIDTH: f64 = 1920.0;
 const WAIT: Duration = Duration::from_secs(10);
+/// Long enough that the app has to wait, short against the limit of its wait.
+const HOLD: Duration = Duration::from_secs(2);
 
 #[proxy(
     interface = "io.github.hilen.TrayProbe",
@@ -36,6 +40,10 @@ trait Probe {
     fn state(&self) -> zbus::Result<String>;
 
     fn click(&self, x: f64, y: f64) -> zbus::Result<()>;
+
+    fn hold_tray(&self) -> zbus::Result<()>;
+
+    fn release_tray(&self) -> zbus::Result<()>;
 }
 
 #[derive(Debug, Deserialize)]
@@ -75,15 +83,22 @@ struct Icon {
 /// it. Every other service of the desktop, like a portal, stays out, so
 /// nothing of it can crash and show an alert in the session of the user.
 struct Session {
-    dir:    PathBuf,
-    bus:    Child,
-    shell:  Option<Child>,
-    passed: bool,
+    dir:     PathBuf,
+    display: String,
+    bus:     Child,
+    shell:   Option<Child>,
+    apps:    Vec<Child>,
+    passed:  bool,
 }
 
 impl Session {
     fn start() -> Result<(Self, String)> {
-        let dir = temp_dir().join(format!("hilen-tray-test-{}", id()));
+        let name = format!(
+            "hilen-tray-test-{}-{}",
+            id(),
+            NEXT_SESSION.fetch_add(1, Ordering::Relaxed)
+        );
+        let dir = temp_dir().join(&name);
         for folder in [
             "services",
             "config",
@@ -143,8 +158,10 @@ impl Session {
         let address = address.trim().to_string();
         let session = Self {
             dir,
+            display: name,
             bus,
             shell: None,
+            apps: Vec::new(),
             passed: false,
         };
         Ok((session, address))
@@ -177,8 +194,10 @@ impl Session {
             .args([
                 "set",
                 "org.gnome.shell",
+                // The probe goes first, a hold of the tray extension turns
+                // off and on again every extension after it.
                 "enabled-extensions",
-                "['hilen-tray@hilen.github.io', 'hilen-tray-probe@hilen.github.io']",
+                "['hilen-tray-probe@hilen.github.io', 'hilen-tray@hilen.github.io']",
             ])
             .status()?;
         ensure!(status.success(), "gsettings failed with {status}");
@@ -189,7 +208,7 @@ impl Session {
                 // the one of Ubuntu with its desktop icons.
                 .args(["--headless", "--wayland", "--no-x11", "--mode=user"])
                 .args(["--virtual-monitor", "1920x1080"])
-                .args(["--wayland-display", WAYLAND_DISPLAY])
+                .args(["--wayland-display", &self.display])
                 .stdout(log.try_clone()?)
                 .stderr(log)
                 .spawn()
@@ -199,13 +218,27 @@ impl Session {
     }
 
     /// The first copy of the app hands off to the extension and ends.
-    fn run_app(&self, address: &str) -> Result<()> {
-        let mut app = self
-            .command(env!("CARGO_BIN_EXE_tray-test"), address)
-            .env("WAYLAND_DISPLAY", WAYLAND_DISPLAY)
+    fn run_app(&mut self, address: &str) -> Result<()> {
+        self.spawn_app(address, None)?;
+        self.wait_hand_off()
+    }
+
+    /// `host` is the `HILEN_TRAY_HOST` of the app.
+    fn spawn_app(&mut self, address: &str, host: Option<&str>) -> Result<()> {
+        let mut command = self.command(env!("CARGO_BIN_EXE_tray-test"), address);
+        command
+            .env("WAYLAND_DISPLAY", &self.display)
             .env("HILEN_DATA_DIR", self.dir.join("app"))
-            .current_dir(env!("CARGO_MANIFEST_DIR"))
-            .spawn()?;
+            .current_dir(env!("CARGO_MANIFEST_DIR"));
+        if let Some(host) = host {
+            command.env("HILEN_TRAY_HOST", host);
+        }
+        self.apps.push(command.spawn()?);
+        Ok(())
+    }
+
+    fn wait_hand_off(&mut self) -> Result<()> {
+        let app = self.apps.last_mut().context("no app runs")?;
         let deadline = Instant::now() + WAIT;
         loop {
             if let Some(status) = app.try_wait()? {
@@ -213,13 +246,25 @@ impl Session {
                 return Ok(());
             }
             if Instant::now() > deadline {
-                app.kill()?;
                 bail!(
                     "the app did not hand off to the extension, its log is in {}",
                     self.dir.display()
                 );
             }
             std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// The process id of the copy of the app that runs, once it is up.
+    async fn app_pid(&self) -> Result<u32> {
+        let path = self.dir.join("app/tray-test.pid");
+        let deadline = Instant::now() + WAIT;
+        loop {
+            if let Ok(pid) = read_to_string(&path) {
+                return pid.trim().parse().with_context(|| format!("the process id {pid}"));
+            }
+            ensure!(Instant::now() < deadline, "the app did not start");
+            sleep(Duration::from_millis(100)).await;
         }
     }
 
@@ -235,6 +280,17 @@ impl Drop for Session {
     fn drop(&mut self) {
         if let Err(err) = self.stop_app() {
             eprintln!("The app was not stopped: {err:#}");
+        }
+        for app in &mut self.apps {
+            match app.try_wait() {
+                Ok(Some(_)) => {}
+                Ok(None) => {
+                    if let Err(err) = app.kill().and_then(|()| app.wait()) {
+                        eprintln!("The app was not stopped: {err}");
+                    }
+                }
+                Err(err) => eprintln!("The app was not checked: {err}"),
+            }
         }
         if let Some(shell) = self.shell.as_mut()
             && let Err(err) = shell.kill()
@@ -255,15 +311,51 @@ impl Drop for Session {
 }
 
 async fn wait_for_name(connection: &Connection, name: &'static str) -> Result<()> {
+    wait_for_owner(connection, name, true).await
+}
+
+async fn wait_for_owner(connection: &Connection, name: &'static str, owned: bool) -> Result<()> {
     let dbus = DBusProxy::new(connection).await?;
     let deadline = Instant::now() + Duration::from_secs(60);
-    while !dbus.name_has_owner(name.try_into()?).await? {
+    while dbus.name_has_owner(name.try_into()?).await? != owned {
         ensure!(
             Instant::now() < deadline,
-            "{name} did not come up on the test bus"
+            "{name} did not change on the test bus, owned {owned}"
         );
         sleep(Duration::from_millis(100)).await;
     }
+    Ok(())
+}
+
+/// The shell with the tray extension and the probe up, and the probe.
+async fn shell_up(session: &mut Session, address: &str) -> Result<(Connection, ProbeProxy<'static>)> {
+    session.start_shell(address)?;
+    let connection = Builder::address(address)?.build().await?;
+    wait_for_name(&connection, "io.github.hilen.Tray").await?;
+    wait_for_name(&connection, "io.github.hilen.TrayProbe").await?;
+    let probe = ProbeProxy::new(&connection).await?;
+    Ok((connection, probe))
+}
+
+/// The panel is under the icon, whole on the screen, above the other
+/// windows, focused and out of the window list.
+fn check_panel(state: &State, icon: &Icon) -> Result<()> {
+    let panel = state.panel().context("no panel")?;
+    ensure!(panel.skip_taskbar, "the panel is in the window list");
+    ensure!(panel.above, "the panel is not above the other windows");
+    ensure!(panel.focused, "the panel has no focus");
+    ensure!(
+        (panel.y - (icon.y + icon.height + GAP)).abs() < 0.5,
+        "the panel is not under the icon, {panel:?} {icon:?}"
+    );
+    ensure!(
+        panel.x >= MARGIN && panel.x + panel.width <= SCREEN_WIDTH - MARGIN,
+        "the panel is not whole on the screen, {panel:?}"
+    );
+    ensure!(
+        panel.x <= icon.x + icon.width && icon.x <= panel.x + panel.width,
+        "the panel is not at the icon, {panel:?} {icon:?}"
+    );
     Ok(())
 }
 
@@ -293,11 +385,7 @@ async fn click_icon(probe: &ProbeProxy<'_>, icon: &Icon) -> Result<()> {
 #[ignore = "starts a headless GNOME Shell, run by make gnome-tray-test"]
 async fn a_click_on_the_icon_opens_the_panel_under_it() -> Result<()> {
     let (mut session, address) = Session::start()?;
-    session.start_shell(&address)?;
-    let connection = Builder::address(address.as_str())?.build().await?;
-    wait_for_name(&connection, "io.github.hilen.Tray").await?;
-    wait_for_name(&connection, "io.github.hilen.TrayProbe").await?;
-    let probe = ProbeProxy::new(&connection).await?;
+    let (_connection, probe) = shell_up(&mut session, &address).await?;
 
     session.run_app(&address)?;
     let state = wait_state(&probe, "the icon", |state| state.icons.len() == 1).await?;
@@ -318,22 +406,7 @@ async fn a_click_on_the_icon_opens_the_panel_under_it() -> Result<()> {
         state.panel().is_some_and(|panel| panel.focused)
     })
     .await?;
-    let panel = state.panel().context("no panel")?;
-    ensure!(panel.skip_taskbar, "the panel is in the window list");
-    ensure!(panel.above, "the panel is not above the other windows");
-    ensure!(panel.focused, "the panel has no focus");
-    ensure!(
-        (panel.y - (icon.y + icon.height + GAP)).abs() < 0.5,
-        "the panel is not under the icon, {panel:?} {icon:?}"
-    );
-    ensure!(
-        panel.x >= MARGIN && panel.x + panel.width <= SCREEN_WIDTH - MARGIN,
-        "the panel is not whole on the screen, {panel:?}"
-    );
-    ensure!(
-        panel.x <= icon.x + icon.width && icon.x <= panel.x + panel.width,
-        "the panel is not at the icon, {panel:?} {icon:?}"
-    );
+    check_panel(&state, icon)?;
 
     probe.click(400.0, 600.0).await?;
     wait_state(&probe, "the close on a click on the desktop", |state| {
@@ -351,6 +424,56 @@ async fn a_click_on_the_icon_opens_the_panel_under_it() -> Result<()> {
         state.panel().is_none()
     })
     .await?;
+
+    session.passed = true;
+    Ok(())
+}
+
+/// An app that starts while the extension is turned on but not up yet, the
+/// way GNOME Shell holds it at a login, still keeps its windows out of the
+/// window list.
+#[tokio::test]
+#[ignore = "starts a headless GNOME Shell, run by make gnome-tray-test"]
+async fn an_app_that_starts_before_the_extension_keeps_its_windows_out_of_the_window_list() -> Result<()> {
+    let (mut session, address) = Session::start()?;
+    let (connection, probe) = shell_up(&mut session, &address).await?;
+    probe.hold_tray().await?;
+    wait_for_owner(&connection, "io.github.hilen.Tray", false).await?;
+
+    session.spawn_app(&address, None)?;
+    sleep(HOLD).await;
+    probe.release_tray().await?;
+    session.wait_hand_off()?;
+
+    let state = wait_state(&probe, "the icon", |state| state.icons.len() == 1).await?;
+    let icon = &state.icons[0];
+    click_icon(&probe, icon).await?;
+    let state = wait_state(&probe, "the panel", |state| {
+        state.panel().is_some_and(|panel| panel.focused)
+    })
+    .await?;
+    check_panel(&state, icon)?;
+
+    session.passed = true;
+    Ok(())
+}
+
+/// A tray app on its own, with no hand-off, has no window in the shell
+/// before its panel opens, its hidden main window has no toplevel.
+#[tokio::test]
+#[ignore = "starts a headless GNOME Shell, run by make gnome-tray-test"]
+async fn a_tray_app_on_its_own_has_no_window_before_its_panel_opens() -> Result<()> {
+    let (mut session, address) = Session::start()?;
+    let (_connection, probe) = shell_up(&mut session, &address).await?;
+
+    session.spawn_app(&address, Some("off"))?;
+    let pid = session.app_pid().await?;
+    let state: State = serde_json::from_str(&probe.state().await?)?;
+    ensure!(
+        state.windows.is_empty(),
+        "the app, process {pid}, has windows in the shell, {:?}",
+        state.windows
+    );
 
     session.passed = true;
     Ok(())

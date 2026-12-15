@@ -10,8 +10,9 @@ mod install;
 use std::{
     env::{args_os, current_dir, current_exe, var, var_os, vars_os},
     io::Cursor,
+    pin::pin,
     process::{Command, exit},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result, anyhow};
@@ -19,10 +20,11 @@ use futures_util::StreamExt;
 use install::Extension;
 use log::{debug, info, warn};
 use tokio::{
+    select,
     sync::{mpsc, oneshot},
     time::sleep,
 };
-use zbus::{Connection, proxy, proxy::CacheProperties};
+use zbus::{Connection, fdo::DBusProxy, proxy, proxy::CacheProperties};
 
 use super::{TrayClick, clicked, linux::Glyph, place::to_points, sni::Sni};
 use crate::{
@@ -42,6 +44,11 @@ const VERSION: u32 = 2;
 /// off for this process.
 const HOST_ENV: &str = "HILEN_TRAY_HOST";
 const CHILD: &str = "child";
+/// At login GNOME Shell turns its extensions on one after another. On a laptop
+/// with GNOME 46 the hilen one is up within 8 s of the app.
+const HAND_OFF_WAIT: Duration = Duration::from_secs(30);
+/// An extension just turned on comes up within a moment.
+const TURNED_ON_WAIT: Duration = Duration::from_secs(2);
 
 #[proxy(
     interface = "io.github.hilen.Tray",
@@ -91,7 +98,7 @@ pub(crate) fn hand_off() {
             log::logger().flush();
             exit(0);
         }
-        Ok(false) => debug!("No hilen tray extension runs, the app starts on its own"),
+        Ok(false) => info!("The app starts on its own, the hilen tray extension does not start it again"),
         Err(err) => warn!("The hilen tray extension did not start this app, it runs on its own: {err:#}"),
     }
 }
@@ -116,7 +123,7 @@ async fn launch_through_host() -> Result<bool> {
         .cache_properties(CacheProperties::No)
         .build()
         .await?;
-    if !host_ready(&connection, &host, extension).await? {
+    if !wait_for_host(&connection, &host, extension, HAND_OFF_WAIT).await? {
         return Ok(false);
     }
 
@@ -146,23 +153,50 @@ async fn launch_through_host() -> Result<bool> {
     Ok(true)
 }
 
-/// The extension runs in the version of this engine. One just turned on
-/// takes a moment to come up.
-async fn host_ready(connection: &Connection, host: &HostProxy<'_>, extension: Extension) -> Result<bool> {
-    let dbus = zbus::fdo::DBusProxy::new(connection).await?;
-    let tries = match extension {
-        Extension::Absent => return Ok(false),
-        Extension::On => 1,
-        Extension::TurnedOn => 20,
-    };
-    for _ in 0..tries {
-        if dbus.name_has_owner(BUS_NAME.try_into()?).await? {
-            return right_version(host).await;
-        }
-        sleep(Duration::from_millis(100)).await;
+/// The extension runs in the version of this engine. Waits up to `limit`
+/// for it to come up, and stops at once when GNOME cannot run it or the
+/// user turns it off.
+async fn wait_for_host(
+    connection: &Connection,
+    host: &HostProxy<'_>,
+    extension: Extension,
+    limit: Duration,
+) -> Result<bool> {
+    match extension {
+        Extension::Absent | Extension::NextLogin | Extension::Failed => return Ok(false),
+        Extension::Loading | Extension::On | Extension::TurnedOn => {}
     }
-    debug!("The hilen tray extension is not on D-Bus");
-    Ok(false)
+    let dbus = DBusProxy::new(connection).await?;
+    let mut owners = dbus.receive_name_owner_changed_with_args(&[(0, BUS_NAME)]).await?;
+    let mut give_ups = install::give_ups(connection).await?;
+    if dbus.name_has_owner(BUS_NAME.try_into()?).await? {
+        return right_version(host).await;
+    }
+    if limit.is_zero() {
+        debug!("The hilen tray extension is not on D-Bus");
+        return Ok(false);
+    }
+    info!("Waiting up to {limit:?} for the hilen tray extension");
+    let started = Instant::now();
+    let mut deadline = pin!(sleep(limit));
+    loop {
+        select! {
+            Some(change) = owners.next() => {
+                if change.args()?.new_owner().is_some() {
+                    info!("The hilen tray extension came up after {:?}", started.elapsed());
+                    return right_version(host).await;
+                }
+            }
+            Some(why) = give_ups.next() => {
+                info!("The wait for the hilen tray extension ends, {why}");
+                return Ok(false);
+            }
+            () = &mut deadline => {
+                warn!("The hilen tray extension did not come up within {limit:?}");
+                return Ok(false);
+            }
+        }
+    }
 }
 
 async fn right_version(host: &HostProxy<'_>) -> Result<bool> {
@@ -196,7 +230,13 @@ pub(super) async fn serve(
     let mut png = png_of(glyph)?;
 
     let mut fallback = None;
-    let mut on_host = host_ready(&connection, &host, extension).await?;
+    // The icon does not wait, it moves into the extension when it comes up.
+    let limit = if extension == Extension::TurnedOn {
+        TURNED_ON_WAIT
+    } else {
+        Duration::ZERO
+    };
+    let mut on_host = wait_for_host(&connection, &host, extension, limit).await?;
     if on_host {
         host.add_icon(&key, &png, tooltip).await?;
         info!("Tray icon {id} is in the hilen tray extension");
@@ -205,7 +245,7 @@ pub(super) async fn serve(
     }
 
     loop {
-        tokio::select! {
+        select! {
             _ = &mut *stopped => {
                 if on_host && let Err(err) = host.remove_icon(&key).await {
                     warn!("The hilen tray extension did not take tray icon {id} away: {err}");

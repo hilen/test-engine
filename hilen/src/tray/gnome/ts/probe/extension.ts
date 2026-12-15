@@ -16,8 +16,29 @@ const INTERFACE = `<node>
       <arg name="x" type="d" direction="in"/>
       <arg name="y" type="d" direction="in"/>
     </method>
+    <method name="HoldTray"/>
+    <method name="ReleaseTray"/>
   </interface>
 </node>`;
+
+const TRAY_UUID = 'hilen-tray@hilen.github.io';
+
+// The private steps that turn an extension off and on and keep it in the
+// list of turned on ones. Between them the tray extension is where it is at
+// a login before the shell gets to it: turned on, inactive, not on D-Bus.
+interface ExtensionSteps {
+    _callExtensionDisable(uuid: string): Promise<void>;
+    _callExtensionEnable(uuid: string): Promise<void>;
+}
+
+function steps(): ExtensionSteps {
+    return Main.extensionManager as unknown as ExtensionSteps;
+}
+
+function answer(step: Promise<void>, invocation: Gio.DBusMethodInvocation) {
+    step.then(() => invocation.return_value(null), (error: unknown) =>
+        invocation.return_dbus_error('org.freedesktop.DBus.Error.Failed', String(error)));
+}
 
 class Probe {
     private pointer = Clutter.get_default_backend().get_default_seat()
@@ -66,8 +87,19 @@ class Probe {
                 const [x, y] = button.get_transformed_position();
                 const [width, height] = button.get_transformed_size();
                 return {role, visible: button.visible, x, y, width, height};
-            });
+            })
+            // A new icon has no place until the next layout, and JSON writes
+            // its NaN as null.
+            .filter(icon => [icon.x, icon.y, icon.width, icon.height].every(Number.isFinite));
         return JSON.stringify({windows, icons});
+    }
+
+    HoldTrayAsync(_args: [], invocation: Gio.DBusMethodInvocation) {
+        answer(steps()._callExtensionDisable(TRAY_UUID), invocation);
+    }
+
+    ReleaseTrayAsync(_args: [], invocation: Gio.DBusMethodInvocation) {
+        answer(steps()._callExtensionEnable(TRAY_UUID), invocation);
     }
 
     Click(x: number, y: number) {

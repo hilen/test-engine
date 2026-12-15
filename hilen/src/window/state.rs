@@ -345,8 +345,7 @@ impl State {
     /// a step or a record are drawn the same way.
     #[cfg(not_wasm)]
     fn frame_target(&self) -> RenderTarget {
-        // Wayland cannot hide a window, it shows one as soon as it gets a
-        // picture. The main window of a tray app never gets one.
+        // The main window of a tray app never shows, so it draws no frame.
         let target = if crate::window::tray_only() && super::slots::is_main() {
             RenderTarget::Skip
         } else {
