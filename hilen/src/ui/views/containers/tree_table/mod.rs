@@ -2,11 +2,14 @@
 //! subtasks of a planner or the folders of a file tree. The app gives every
 //! row in the order of the tree, a row and then the rows under it, each with
 //! its level. A row whose next row is deeper has rows under it and gets an
-//! arrow, a tap on the arrow hides and shows them.
+//! arrow, a tap on the arrow hides and shows them. A row can also say it has
+//! rows to load, then it gets a folded arrow before the app gives them.
 
 mod fold_arrow;
 #[cfg(feature = "ui-tests")]
 mod tree_table_folds;
+#[cfg(feature = "ui-tests")]
+mod tree_table_loads;
 
 use std::collections::HashSet;
 
@@ -41,6 +44,13 @@ pub trait TreeData {
     fn row_key(&self, row: usize) -> u64;
 
     fn row_height(&self, row: usize) -> f32;
+
+    /// The row has rows under it that the data does not hold yet. While it
+    /// has none, the tree shows it folded, and a tap on its arrow sends
+    /// `folded` with false, so the app adds the rows and reloads.
+    fn has_rows_to_load(&self, _row: usize) -> bool {
+        false
+    }
 
     /// The cell of a row, from the registry like a cell of a `TableView`.
     /// Its content starts at `TreeTable::content_left` of the level, the
@@ -153,6 +163,10 @@ impl TreeTable {
         row + 1 < self.data.number_of_rows() && self.data.level(row + 1) > self.data.level(row)
     }
 
+    fn is_open(self: Weak<Self>, row: usize) -> bool {
+        self.has_rows_under(row) && !self.closed.contains(&self.data.row_key(row))
+    }
+
     fn find_shown(mut self: Weak<Self>) {
         let mut shown = Vec::new();
         // The level of a folded row while its rows are skipped.
@@ -179,7 +193,11 @@ impl TreeTable {
     }
 
     fn toggle(mut self: Weak<Self>, key: u64) {
-        let fold = !self.closed.contains(&key);
+        let row = self.shown.iter().copied().find(|row| self.data.row_key(*row) == key);
+        let fold = match row {
+            Some(row) => self.is_open(row),
+            None => !self.closed.contains(&key),
+        };
         if fold {
             self.closed.insert(key);
         } else {
@@ -202,8 +220,8 @@ impl TreeTable {
         let key = self.data.row_key(row);
         arrow.show(
             key,
-            self.has_rows_under(row),
-            !self.closed.contains(&key),
+            self.has_rows_under(row) || self.data.has_rows_to_load(row),
+            self.is_open(row),
             self.tint,
         );
         arrow

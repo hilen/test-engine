@@ -107,6 +107,13 @@ the indent of the level and over the whole height of the row. The app starts the
 of a cell at `content_left(level)`. A tap on the arrow hides and shows the rows under it,
 and the fold stays by the key over a reload. `Tree table folds` pins it.
 
+A row whose rows come later, like a node whose children are fetched on its first open,
+says so with `TreeData::has_rows_to_load`. Until the app gives its rows, it gets a folded
+arrow, and a tap on it sends `folded` with false. The app adds the rows and calls
+`reload_data`, then the row shows open. A row whose load gives no rows says false from
+then on and loses its arrow. A tap asks the row in sight whether it is open, not only the
+set of folded keys, so such a row never sends a fold. `Tree table loads` pins it.
+
 ## A sticky header view
 
 `add_sticky_header_view` adds a header view whose frame the table sets itself, so it
