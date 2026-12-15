@@ -10,7 +10,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 const BUS_NAME = 'io.github.hilen.Tray';
 const OBJECT_PATH = '/io/github/hilen/Tray';
-// The engine uses the extension only when this matches its own number.
+// A new version only adds methods, so an engine also uses an extension of
+// another version. A method that changes gets a new name.
 const VERSION = 2;
 // The title the engine gives the window of a tray panel.
 const PANEL_TITLE = 'Tray panel';

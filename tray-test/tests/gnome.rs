@@ -91,8 +91,20 @@ struct Session {
     passed:  bool,
 }
 
+/// A folder of an extension in `ts/` of the engine.
+fn engine_extension(folder: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../hilen/src/tray/gnome/ts")
+        .join(folder)
+}
+
 impl Session {
     fn start() -> Result<(Self, String)> {
+        Self::start_with(&engine_extension("extension"))
+    }
+
+    /// `tray` is the folder of the tray extension the shell loads.
+    fn start_with(tray: &Path) -> Result<(Self, String)> {
         let name = format!(
             "hilen-tray-test-{}-{}",
             id(),
@@ -134,15 +146,14 @@ impl Session {
         )?;
         // A dash in the name of the store breaks the D-Bus path of its writer.
         write(dir.join("dconf-profile"), "user-db:hilentraytest\n")?;
-        let extensions = Path::new(env!("CARGO_MANIFEST_DIR")).join("../hilen/src/tray/gnome/ts");
-        for (uuid, folder) in [
-            ("hilen-tray@hilen.github.io", "extension"),
-            ("hilen-tray-probe@hilen.github.io", "probe"),
+        for (uuid, source) in [
+            ("hilen-tray@hilen.github.io", tray.to_path_buf()),
+            ("hilen-tray-probe@hilen.github.io", engine_extension("probe")),
         ] {
             let target = dir.join("data/gnome-shell/extensions").join(uuid);
             create_dir_all(&target)?;
             for file in ["metadata.json", "extension.js"] {
-                copy(extensions.join(folder).join(file), target.join(file))?;
+                copy(source.join(file), target.join(file))?;
             }
         }
 
@@ -474,6 +485,43 @@ async fn a_tray_app_on_its_own_has_no_window_before_its_panel_opens() -> Result<
         "the app, process {pid}, has windows in the shell, {:?}",
         state.windows
     );
+
+    session.passed = true;
+    Ok(())
+}
+
+/// The shell runs version 1 of the extension, the one an older engine wrote,
+/// until the next login. The app writes its own version and still hands off
+/// to the running one, and a new picture of the icon, which version 1 cannot
+/// take, does not take the icon out of the bar.
+#[tokio::test]
+#[ignore = "starts a headless GNOME Shell, run by make gnome-tray-test"]
+async fn an_app_uses_the_extension_an_older_engine_wrote() -> Result<()> {
+    let old = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/extension-v1");
+    let (mut session, address) = Session::start_with(&old)?;
+    let (_connection, probe) = shell_up(&mut session, &address).await?;
+
+    session.run_app(&address)?;
+    let state = wait_state(&probe, "the icon", |state| state.icons.len() == 1).await?;
+    let icon = &state.icons[0];
+    click_icon(&probe, icon).await?;
+    let state = wait_state(&probe, "the panel", |state| {
+        state.panel().is_some_and(|panel| panel.focused)
+    })
+    .await?;
+    check_panel(&state, icon)?;
+
+    probe.click(400.0, 600.0).await?;
+    wait_state(&probe, "the close on a click on the desktop", |state| {
+        state.panel().is_none()
+    })
+    .await?;
+    click_icon(&probe, icon).await?;
+    let state = wait_state(&probe, "the opening after a new picture", |state| {
+        state.panel().is_some_and(|panel| panel.focused)
+    })
+    .await?;
+    check_panel(&state, icon)?;
 
     session.passed = true;
     Ok(())

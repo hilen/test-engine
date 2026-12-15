@@ -79,6 +79,12 @@ impl Setup for Root {
             {
                 error!("The panel did not open: {err:#}");
             }
+            // So the tests cover `SetIcon`, and its skip on an older extension.
+            if let Some(icon) = self.icon.as_mut()
+                && let Err(err) = icon.set_icon(GLYPH)
+            {
+                error!("The icon kept its picture: {err:#}");
+            }
         }) {
             Ok(icon) => self.icon = Some(icon),
             Err(err) => error!("No tray icon: {err:#}"),

@@ -52,8 +52,9 @@ impl Setup for Root {
   like the state of an app that changed. The icon keeps its place, its tooltip and its
   click. A Mac sets the new template on the button of its status item, Windows changes
   its icon with `NIM_MODIFY`, the GNOME extension changes the picture of its button, and
-  a StatusNotifierItem sends the new pixels through its handle. Bytes that are no png
-  give an error.
+  a StatusNotifierItem sends the new pixels through its handle. Version 1 of the GNOME
+  extension has no `SetIcon`, so while the shell runs it the icon keeps its picture.
+  Bytes that are no png give an error.
 - Dropping the `TrayIcon` takes the icon away.
 
 ## The panel
@@ -106,8 +107,11 @@ So the engine has a GNOME Shell extension of its own, `hilen-tray@hilen.github.i
   it with `tsc`. The built `extension.js` is in git and the engine embeds it, so a build
   of the engine needs no Node. Its `shell-version` lists 45 and 46, only 46 is checked.
 - It owns `io.github.hilen.Tray` on the session bus, with `AddIcon`, `SetIcon`, `RemoveIcon`,
-  `Launch`, the signal `Clicked` and the property `Version`. The engine uses it only
-  when `Version` matches `VERSION` in `tray/gnome/mod.rs`.
+  `Launch`, the signal `Clicked` and the property `Version`. A new version only adds
+  methods, so the engine uses the extension of any version. After an update of the
+  engine the shell runs the version an older engine wrote until the next login. The
+  engine calls `SetIcon` only from version 2 on, `SET_ICON_VERSION` in
+  `tray/gnome/mod.rs`. A method that changes gets a new name.
 - It shows each icon as a button in the bar, and a single press sends `Clicked` with the
   place of the icon. `TrayClick::icon` is that place.
 - When GNOME maps a window titled `Tray panel`, the extension moves it next to the icon
@@ -140,8 +144,8 @@ files differ, `tray/gnome/install.rs`. GNOME Shell looks for extensions only whe
 starts, so a first install works from the next login on. Then the engine turns it on
 through `EnableExtension` of `org.gnome.Shell.Extensions`, unless `disabled-extensions`
 holds it, which means the user turned it off. `HILEN_TRAY_HOST=off` keeps a process on
-ksni. While the extension is off or runs another version, the icon is a
-StatusNotifierItem through ksni, with the limits above.
+ksni. While the extension is off, the icon is a StatusNotifierItem through ksni, with
+the limits above.
 
 The X11 system tray of GNOME 46 is no way out:
 
@@ -234,7 +238,10 @@ the extension turned on and inactive, the way a login does, through the private 
 and enable steps of the extension manager. It checks that the app waits, hands off and
 keeps its panel out of the window list. A third test runs the app with
 `HILEN_TRAY_HOST=off` and checks that it has no window in the shell before its panel
-opens. The probe goes first in `enabled-extensions`, a disable of the tray extension
+opens. A fourth test starts the shell with version 1 of the extension, the copy in
+`tray-test/tests/extension-v1/`, and checks the hand-off and the panel. The test app sets
+its picture again on every click, so every test also covers `SetIcon` and its skip on
+version 1. The probe goes first in `enabled-extensions`, a disable of the tray extension
 turns off and on again every extension after it. It needs GNOME Shell 45 or 46 on the
 machine.
 

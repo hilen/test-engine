@@ -37,9 +37,12 @@ use crate::{
 };
 
 const BUS_NAME: &str = "io.github.hilen.Tray";
-/// The `VERSION` of `ts/extension/extension.ts`. An extension of another
-/// version, still running after an update until the next login, is not used.
+/// The `VERSION` of `ts/extension/extension.ts`. A version only adds methods,
+/// so the engine also uses an extension of another version, like the one an
+/// older engine wrote, which runs until the next login.
 const VERSION: u32 = 2;
+/// The first version with `SetIcon`.
+const SET_ICON_VERSION: u32 = 2;
 /// `child` in a process the extension started, `off` turns the extension
 /// off for this process.
 const HOST_ENV: &str = "HILEN_TRAY_HOST";
@@ -123,7 +126,7 @@ async fn launch_through_host() -> Result<bool> {
         .cache_properties(CacheProperties::No)
         .build()
         .await?;
-    if !wait_for_host(&connection, &host, extension, HAND_OFF_WAIT).await? {
+    if wait_for_host(&connection, &host, extension, HAND_OFF_WAIT).await?.is_none() {
         return Ok(false);
     }
 
@@ -153,28 +156,28 @@ async fn launch_through_host() -> Result<bool> {
     Ok(true)
 }
 
-/// The extension runs in the version of this engine. Waits up to `limit`
-/// for it to come up, and stops at once when GNOME cannot run it or the
-/// user turns it off.
+/// The version of the extension once it runs. Waits up to `limit` for it to
+/// come up, and stops at once when GNOME cannot run it or the user turns it
+/// off.
 async fn wait_for_host(
     connection: &Connection,
     host: &HostProxy<'_>,
     extension: Extension,
     limit: Duration,
-) -> Result<bool> {
+) -> Result<Option<u32>> {
     match extension {
-        Extension::Absent | Extension::NextLogin | Extension::Failed => return Ok(false),
+        Extension::Absent | Extension::NextLogin | Extension::Failed => return Ok(None),
         Extension::Loading | Extension::On | Extension::TurnedOn => {}
     }
     let dbus = DBusProxy::new(connection).await?;
     let mut owners = dbus.receive_name_owner_changed_with_args(&[(0, BUS_NAME)]).await?;
     let mut give_ups = install::give_ups(connection).await?;
     if dbus.name_has_owner(BUS_NAME.try_into()?).await? {
-        return right_version(host).await;
+        return running_version(host).await.map(Some);
     }
     if limit.is_zero() {
         debug!("The hilen tray extension is not on D-Bus");
-        return Ok(false);
+        return Ok(None);
     }
     info!("Waiting up to {limit:?} for the hilen tray extension");
     let started = Instant::now();
@@ -184,29 +187,29 @@ async fn wait_for_host(
             Some(change) = owners.next() => {
                 if change.args()?.new_owner().is_some() {
                     info!("The hilen tray extension came up after {:?}", started.elapsed());
-                    return right_version(host).await;
+                    return running_version(host).await.map(Some);
                 }
             }
             Some(why) = give_ups.next() => {
                 info!("The wait for the hilen tray extension ends, {why}");
-                return Ok(false);
+                return Ok(None);
             }
             () = &mut deadline => {
                 warn!("The hilen tray extension did not come up within {limit:?}");
-                return Ok(false);
+                return Ok(None);
             }
         }
     }
 }
 
-async fn right_version(host: &HostProxy<'_>) -> Result<bool> {
+async fn running_version(host: &HostProxy<'_>) -> Result<u32> {
     let version = host.version().await?;
     if version != VERSION {
         info!(
-            "The hilen tray extension runs in version {version} and this engine needs {VERSION}, it takes the new one at the next login"
+            "The hilen tray extension runs in version {version}, this engine brings {VERSION}, GNOME Shell loads it at the next login"
         );
     }
-    Ok(version == VERSION)
+    Ok(version)
 }
 
 /// Shows the icon `id` through the extension while it runs and through ksni
@@ -236,8 +239,9 @@ pub(super) async fn serve(
     } else {
         Duration::ZERO
     };
+    // The version of the extension while the icon is in it.
     let mut on_host = wait_for_host(&connection, &host, extension, limit).await?;
-    if on_host {
+    if on_host.is_some() {
         host.add_icon(&key, &png, tooltip).await?;
         info!("Tray icon {id} is in the hilen tray extension");
     } else {
@@ -247,14 +251,17 @@ pub(super) async fn serve(
     loop {
         select! {
             _ = &mut *stopped => {
-                if on_host && let Err(err) = host.remove_icon(&key).await {
+                if on_host.is_some() && let Err(err) = host.remove_icon(&key).await {
                     warn!("The hilen tray extension did not take tray icon {id} away: {err}");
                 }
                 return Ok(());
             }
             Some(owner) = owners.next() => {
-                on_host = owner.is_some() && right_version(&host).await?;
-                if on_host {
+                on_host = match owner {
+                    Some(_) => Some(running_version(&host).await?),
+                    None => None,
+                };
+                if on_host.is_some() {
                     host.add_icon(&key, &png, tooltip).await?;
                     fallback = None;
                     info!("Tray icon {id} moved to the hilen tray extension");
@@ -266,10 +273,16 @@ pub(super) async fn serve(
             Some(new) = pictures.recv() => {
                 *glyph = new;
                 png = png_of(glyph)?;
-                if on_host {
-                    host.set_icon(&key, &png).await?;
-                } else if let Some(sni) = &fallback {
-                    sni.set_glyph(glyph)?;
+                match on_host {
+                    Some(version) if version >= SET_ICON_VERSION => host.set_icon(&key, &png).await?,
+                    Some(version) => info!(
+                        "The hilen tray extension runs in version {version} with no SetIcon, tray icon {id} keeps its picture until the next login"
+                    ),
+                    None => {
+                        if let Some(sni) = &fallback {
+                            sni.set_glyph(glyph)?;
+                        }
+                    }
                 }
             }
             Some(click) = clicks.next() => {
