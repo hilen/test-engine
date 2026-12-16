@@ -331,7 +331,7 @@ mod test {
 
     #[test]
     fn marker_matches_the_engine() {
-        let engine = include_str!("../../test-engine/src/inspect/mod.rs");
+        let engine = include_str!("../../hilen/src/inspect/mod.rs");
 
         assert!(engine.contains(&INSPECT_MARKER_PARTS.concat()));
     }
