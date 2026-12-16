@@ -23,7 +23,7 @@ run is behind them.
 
 ## A native game build
 
-A console SDK comes with a secrecy contract, an NDA. `hilen/hilen` is public and the
+A console SDK comes with a secrecy contract, an NDA. `hilen/test-engine` is public and the
 `wgpu` and `winit` forks are published, so console code has to live in a private layer
 on top of them.
 

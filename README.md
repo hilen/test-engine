@@ -1,4 +1,4 @@
-# Hilen
+# test-engine
 
 My attempt to create a cross platform game engine and UI framework from scratch using Rust.
 Rendering based on WGPU.
@@ -14,7 +14,7 @@ Inspired by `Cross++`: https://github.com/maxon887/Cross
 
 ## Rust toolchain
 
-Hilen requires nightly Rust. The repository pins a known working nightly in
+test-engine requires nightly Rust. The repository pins a known working nightly in
 `rust-toolchain.toml`.
 
 Two nightly features are fundamental to the view API.
@@ -55,7 +55,7 @@ flags.
 
 ## Platform support
 
-Hilen currently supports Windows, Linux, macOS, iOS, Android and WebAssembly. The Android
+test-engine currently supports Windows, Linux, macOS, iOS, Android and WebAssembly. The Android
 APK builds fully inside docker via `make android`, so no host Android tooling is needed.
 Minimum supported Android version is 8.0, API 26. tvOS builds and renders in the Apple TV
 simulator, display only with no input path yet, see [docs/tvos.md](docs/tvos.md).
@@ -90,7 +90,7 @@ impl Setup for MainScreen {
         UIManager::set_clear_color("#4E4D5C");
 
         self.hello_label
-            .set_text("Hello Hilen!")
+            .set_text("Hello test-engine!")
             .set_color(U8Color::rgba(156, 149, 220, 255))
             .set_corner_radius(10)
             .set_border_color("#228CDB")

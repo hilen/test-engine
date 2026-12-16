@@ -1,6 +1,6 @@
 # Forks
 
-Hilen replaces 9 crates.io crates with forks, all declared in the root `Cargo.toml`.
+test-engine replaces 9 crates.io crates with forks, all declared in the root `Cargo.toml`.
 `wgpu` and `winit` come from crates.io under the `hilen-` prefix, `wgpu_text`,
 `ffmpeg-next`, `ffmpeg-sys-next`, `openxr`, `openxr-sys`, `ufbx` and `threemf` are git
 dependencies pinned by rev. Every fork clone lives in `~/dev/forks/<name>` with an
@@ -8,7 +8,7 @@ dependencies pinned by rev. Every fork clone lives in `~/dev/forks/<name>` with 
 and wgpu_text and in [tvos.md](tvos.md) for winit. This file tracks what each fork
 carries against upstream and how a fix goes upstream.
 
-Before a rebase, tag the old head of every fork, `pin-<date>`, and push the tag. Hilen
+Before a rebase, tag the old head of every fork, `pin-<date>`, and push the tag. test-engine
 pins `wgpu_text` by rev, and a rev that no branch reaches any more fails to fetch. The
 last rebase of wgpu and winit was on 2026-09-03, the old heads are `pin-2026-09-03`.
 The last rebase of wgpu-text was on 2026-10-27, its old head is `pin-2026-10-27`.
@@ -64,7 +64,7 @@ The presented time on 2026-10-12 and its simulator guard on 2026-10-18 touched o
 `wgpu-hal`, so `hilen-wgpu-hal` alone is at 30.0.4.
 The workspace version bump is its own commit on the branch. Publish order is
 `hilen-wgpu-hal` first, then `hilen-wgpu`, each `cargo publish -p <name>` from a clean
-tree. Hilen then takes them with `cargo update -p hilen-wgpu -p hilen-wgpu-hal`, and
+tree. test-engine then takes them with `cargo update -p hilen-wgpu -p hilen-wgpu-hal`, and
 `cargo update -p cfg_aliases` since upstream v30.0.1 needs 0.2.2. Check with
 `cargo tree -d --depth 0 -p demo` that no wgpu crate is duplicated.
 
@@ -178,7 +178,7 @@ on top, both git dependencies pinned by rev. The `video` feature links them, see
 - `rust-ffmpeg-sys`: with no `FFMPEG_DIR` and a static link, the build script downloads
   the archive that its own `prebuilt.txt` names for the target into `OUT_DIR`, headers
   and libraries, and links that, plus what the archive's `lib/link.txt` lists, like
-  dav1d and zlib. Hilen's own convention, fork only. 5 commits on top. The first commit drops the `QTKit` framework from the macOS
+  dav1d and zlib. test-engine's own convention, fork only. 5 commits on top. The first commit drops the `QTKit` framework from the macOS
   link line, the arm64 SDK no longer ships it and every link printed an
   `ld: ignoring file` warning. Upstream candidate, not sent yet.
 - `rust-ffmpeg`: takes `ffmpeg-sys-next` from the sys fork by rev, so the tree holds
@@ -205,7 +205,7 @@ both. The `xr` feature links them, see the doc of `hilen::xr`.
 ## ufbx-rust
 
 Branch `hilen` at github.com/VladasZ/ufbx-rust sits on upstream `main` at 0.11.8 with
-1 commit on top. Hilen takes it as `ufbx`, the FBX and OBJ reader of the
+1 commit on top. test-engine takes it as `ufbx`, the FBX and OBJ reader of the
 `model-formats` feature, see [scene.md](scene.md).
 
 - The C code of ufbx builds for a browser, which has no C library. `build.rs`
@@ -228,7 +228,7 @@ Upstream runs only `cargo test`, its `justfile` has no lint.
 ## 3mf-rs
 
 Branch `hilen` at github.com/VladasZ/3mf-rs sits on upstream `main` at 0.8.1 with 1
-commit on top. Hilen takes it as `threemf`, the 3MF reader of the `model-formats`
+commit on top. test-engine takes it as `threemf`, the 3MF reader of the `model-formats`
 feature.
 
 - Base materials read with no namespace prefix. The core namespace of the 3MF spec

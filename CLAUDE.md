@@ -1,4 +1,4 @@
-# Hilen
+# test-engine
 
 Cross platform game engine and UI framework in Rust. Rendering on WGPU.
 Supports: Windows, Linux, Mac, iOS, Android and WebAssembly.

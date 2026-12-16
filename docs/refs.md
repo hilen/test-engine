@@ -17,7 +17,7 @@ self.button.on_tap(move || self.do_thing());
 
 No `clone()`, no `borrow_mut()`, no lifetimes.
 
-This is an intentional framework tradeoff. Hilen prioritizes convenient application and UI
+This is an intentional framework tradeoff. test-engine prioritizes convenient application and UI
 code over idiomatic Rust ownership purity. `Own` and `Weak` provide runtime checks for the
 single-main-thread UI model instead of trying to express the whole UI graph through lifetimes and
 standard smart pointers.
@@ -68,7 +68,7 @@ The children of `#[init]` fields are made when the view is added, by `add_subvie
 `The #[init] view View.field is used before its view was added` and the fix, instead
 of the plain message of a pointer that was never set.
 
-This is also why Hilen requires nightly Rust. `Weak<Self>` is a custom smart-pointer method
+This is also why test-engine requires nightly Rust. `Weak<Self>` is a custom smart-pointer method
 receiver, enabled by `arbitrary_self_types`. Replacing it with a stable receiver would change the
 framework's method syntax and callback ownership model rather than being a mechanical toolchain
 change.

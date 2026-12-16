@@ -16,7 +16,7 @@ use crate::interface::{
 
 pub const SIDEBAR_WIDTH: f32 = 240.0;
 const FOOTER_HEIGHT: f32 = 140.0;
-const REPO_URL: &str = "https://github.com/hilen/hilen";
+const REPO_URL: &str = "https://github.com/hilen/test-engine";
 
 /// The left column. Logo and wordmark, the page list in groups, a
 /// theme picker and a GitHub badge pinned to the bottom.
@@ -41,7 +41,7 @@ impl Setup for Sidebar {
         self.logo.place().tl(20).size(36, 36);
 
         self.brand
-            .set_text("Hilen")
+            .set_text("test-engine")
             .set_text_color(TEXT)
             .set_text_size(24)
             .set_font(Font::get("RussoOne-Regular.ttf"))
@@ -181,7 +181,7 @@ impl Setup for GitHubBadge {
         self.mark.place().l(12).center_y().size(26, 26);
 
         self.name
-            .set_text("hilen/hilen")
+            .set_text("hilen/test-engine")
             .set_text_color(TEXT)
             .set_text_size(14)
             .set_alignment(TextAlignment::Left);
