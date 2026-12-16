@@ -47,7 +47,7 @@
 //!   can be used after the connect. Every call of a connection is for the main
 //!   thread there.
 //! - The texts the systems show when they ask for the permission come from
-//!   `hilen.toml`:
+//!   `te.toml`:
 //!
 //! ```toml
 //! [bluetooth]

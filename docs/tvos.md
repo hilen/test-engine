@@ -28,13 +28,13 @@ tvOS 26.2 on an Apple TV 4K at 1080p.
 ```bash
 make tvos        # both libs, the Xcode project, a simulator build
 make tvos-lib    # only the libs
-make fly         # uploads the tvOS build after the iOS one when hilen.toml has `tvos = true`
+make fly         # uploads the tvOS build after the iOS one when te.toml has `tvos = true`
 ```
 
 tvOS is a tier 3 target with no prebuilt std, so `build/tvos/build-lib.py` builds with
 `-Z build-std=std,panic_abort`. There is no universal lib, the device and the simulator
 are both arm64, `aarch64-apple-tvos` and `aarch64-apple-tvos-sim`, and the project
-picks the lib by its sdk. `tvos_minimum_version` in `hilen.toml` sets the oldest tvOS,
+picks the lib by its sdk. `tvos_minimum_version` in `te.toml` sets the oldest tvOS,
 15.0 when it is not there. On a machine with no cargo the libs are built through far
 and come back, like the iOS ones.
 

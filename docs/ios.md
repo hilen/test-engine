@@ -188,7 +188,7 @@ through a delegate that objc2 makes at run time.
 
 `Paths::take_photo` opens the same `UIImagePickerController` on its camera source,
 the camera screen of iOS. It needs `NSCameraUsageDescription`, which the build writes
-from `usage` of `[camera]` in `hilen.toml`. iOS stops an app that opens the camera
+from `usage` of `[camera]` in `te.toml`. iOS stops an app that opens the camera
 with none. The camera screen asks for the camera itself. A photo of the camera has no
 file, so it is the JPEG of the image at quality 0.9. A PNG of it was many times bigger
 and drops the turn the phone was held at, which the JPEG keeps in its EXIF orientation.

@@ -8,7 +8,7 @@ module of `hilen-server`.
 
 ## The app
 
-`hilen.toml` asks for the entitlement:
+`te.toml` asks for the entitlement:
 
 ```toml
 [ios]

@@ -211,7 +211,7 @@ created with `with_visible(false)` a bare surface until it is shown, see
 with no picture. No saved placement is applied to it. A headless
 run ignores the hook.
 
-A bundle of such an app sets `dock = false` in the `[mac]` table of `hilen.toml`. The
+A bundle of such an app sets `dock = false` in the `[mac]` table of `te.toml`. The
 packaging then writes `LSUIElement` into the bundle, so macOS starts it with no Dock
 icon before any code of the app runs. An app that starts with the user adds the
 `start-at-login` feature, see [start-at-login.md](start-at-login.md).

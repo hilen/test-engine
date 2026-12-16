@@ -248,7 +248,7 @@ impl Paths {
 
     /// Whether `take_photo` opens a camera screen here. True on an iPhone
     /// and an iPad with a camera and the `[camera] usage` text in
-    /// `hilen.toml`, and in a browser, false in the iOS simulator, on a
+    /// `te.toml`, and in a browser, false in the iOS simulator, on a
     /// desktop, on tvOS and on Android for now. Ask it on the main thread,
     /// to show a camera button only where it works.
     pub fn can_take_photo() -> bool {

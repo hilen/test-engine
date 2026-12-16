@@ -82,7 +82,7 @@ impl SecretStore {
     }
 
     /// A secret the widget extension of the app reads too. On iOS it goes into
-    /// the keychain group of the `[widget]` table of `hilen.toml`, under the
+    /// the keychain group of the `[widget]` table of `te.toml`, under the
     /// service `hilen-shared` and the name as the account, readable after the
     /// first unlock, so a widget reads it while the phone is locked. Elsewhere
     /// it is the same as `new`.
@@ -361,7 +361,7 @@ mod keychain {
                 .map(|value| value.to_string());
             let Some(group) = group else {
                 log::error!(
-                    "the app has no {GROUP_KEY}, a shared secret needs the [widget] table in hilen.toml"
+                    "the app has no {GROUP_KEY}, a shared secret needs the [widget] table in te.toml"
                 );
                 return None;
             };

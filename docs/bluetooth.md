@@ -25,7 +25,7 @@ async fn open_board() -> anyhow::Result<Option<BleConnection>> {
 - `on_notification` and `on_disconnect` run on the main thread through `on_main`. A
   drop disconnects, and neither a drop nor `disconnect` fires `on_disconnect`.
 
-The usage text is in `hilen.toml`:
+The usage text is in `te.toml`:
 
 ```toml
 [bluetooth]

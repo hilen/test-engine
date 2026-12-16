@@ -14,7 +14,7 @@ pub enum BiometricError {
     LockedOut,
     /// iOS fails a Face ID check of an app with no usage text, so the engine
     /// does not ask then.
-    #[error("the app has no Face ID usage text, set `usage` in the `[biometric]` table of hilen.toml")]
+    #[error("the app has no Face ID usage text, set `usage` in the `[biometric]` table of te.toml")]
     NoUsageText,
     /// The system stops the whole app on an empty reason.
     #[error("the reason of a biometric check is empty, the system shows it to the user")]

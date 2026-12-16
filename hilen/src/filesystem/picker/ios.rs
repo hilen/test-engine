@@ -106,7 +106,7 @@ fn present(source: Source, answer: Answer) -> Result<()> {
         }
         if !has_camera_usage_text() {
             return Err(anyhow!(
-                "the app has no {CAMERA_USAGE_KEY}, set usage of [camera] in hilen.toml"
+                "the app has no {CAMERA_USAGE_KEY}, set usage of [camera] in te.toml"
             ));
         }
         picker.setSourceType(UIImagePickerControllerSourceType::Camera);

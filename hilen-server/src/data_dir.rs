@@ -11,9 +11,9 @@ use std::{
 use anyhow::{Context, Result};
 
 /// `~/.config/<project_name>` as an `anyhow::Result<PathBuf>`, created when
-/// it is not there. The name is the `project_name` of the `hilen.toml` above
+/// it is not there. The name is the `project_name` of the `te.toml` above
 /// the backend crate, read at build time, so the app and its backend can
-/// never end up in 2 folders. A Docker build has to copy `hilen.toml` into
+/// never end up in 2 folders. A Docker build has to copy `te.toml` into
 /// the image build, the macro reads it there too.
 #[macro_export]
 macro_rules! data_dir {
@@ -54,10 +54,10 @@ mod test {
         Ok(())
     }
 
-    /// This crate sits in the hilen repo, whose `hilen.toml` names the
+    /// This crate sits in the hilen repo, whose `te.toml` names the
     /// project `demo`. A backend gets the name of its own repo the same way.
     #[test]
-    fn the_name_is_read_from_hilen_toml_at_build_time() {
+    fn the_name_is_read_from_te_toml_at_build_time() {
         assert_eq!(crate::project_name!(), "demo");
     }
 }

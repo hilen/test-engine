@@ -7,7 +7,7 @@ The engine is one library crate, `hilen`, with modules like `gm`, `ui`, `window`
 `render`, `level` under `hilen/src/`. The foundational crates `hreads`, `refs`, `vents`
 and `netrun` are modules under `hilen/src/deps/`, not separate crates, so a published
 `hilen` is one self contained library. `deps/` holds only the proc macro crates,
-`project-proc` among them, which reads `project_name` from `hilen.toml` at build time
+`project-proc` among them, which reads `project_name` from `te.toml` at build time
 for `hilen` and `hilen-server`,
 `ui-proc-test`, the compile check for the `view` macro, `hilen-pixels`, the per pixel
 loops kept optimized in dev builds by a profile override, plus `plat`, which stays its
@@ -60,7 +60,7 @@ report. `render-test` is only for the render pipelines drawn directly.
 
 Optional engine parts sit behind cargo features, all off by default. `level` is the physics
 levels, the no physics game scene, rapier and the sprite, polygon and background pipelines
-with their shaders. `speech` is speech to text from the microphone, a streaming model while the user talks and a bigger one on each pause, see [docs/speech.md](docs/speech.md). `audio` is sound playback through kira and its decoders, silent instead of a panic on a machine with no output device, and `SoundClock`, a clock that starts a queued sound on its exact sample, see [docs/sound-clock.md](docs/sound-clock.md). `midi` is MIDI input devices through midir, see [docs/midi.md](docs/midi.md). `camera` is the cameras of the device, a live picture and a photo from code, see [docs/camera.md](docs/camera.md). `biometric` is a check of the finger or the face of the user, Touch ID and Face ID, see [docs/biometric.md](docs/biometric.md). `push` is remote notifications from APNs on iOS, see [docs/push.md](docs/push.md). `intents` is actions the system runs in the app, like a sentence said to Siri, with the Swift made from the `[[intent]]` tables of `hilen.toml`, see [docs/intents.md](docs/intents.md). `bluetooth` is Bluetooth LE devices in the central role, see [docs/bluetooth.md](docs/bluetooth.md). `discovery` is a browse for an mDNS service on the local network, see [docs/discovery.md](docs/discovery.md). `global-keys` is a key combination that works in every app, see [docs/global-keys.md](docs/global-keys.md). `screen-capture` is a picture of every screen, see [docs/screen-capture.md](docs/screen-capture.md). `tray` is an icon in the menu bar of a Mac and in the tray of Windows and Linux, the panel a click on it opens, and an app that lives only there, see [docs/tray.md](docs/tray.md). `start-at-login` starts the app when the user logs in, `StartAtLogin`, see [docs/start-at-login.md](docs/start-at-login.md). `video` is video
+with their shaders. `speech` is speech to text from the microphone, a streaming model while the user talks and a bigger one on each pause, see [docs/speech.md](docs/speech.md). `audio` is sound playback through kira and its decoders, silent instead of a panic on a machine with no output device, and `SoundClock`, a clock that starts a queued sound on its exact sample, see [docs/sound-clock.md](docs/sound-clock.md). `midi` is MIDI input devices through midir, see [docs/midi.md](docs/midi.md). `camera` is the cameras of the device, a live picture and a photo from code, see [docs/camera.md](docs/camera.md). `biometric` is a check of the finger or the face of the user, Touch ID and Face ID, see [docs/biometric.md](docs/biometric.md). `push` is remote notifications from APNs on iOS, see [docs/push.md](docs/push.md). `intents` is actions the system runs in the app, like a sentence said to Siri, with the Swift made from the `[[intent]]` tables of `te.toml`, see [docs/intents.md](docs/intents.md). `bluetooth` is Bluetooth LE devices in the central role, see [docs/bluetooth.md](docs/bluetooth.md). `discovery` is a browse for an mDNS service on the local network, see [docs/discovery.md](docs/discovery.md). `global-keys` is a key combination that works in every app, see [docs/global-keys.md](docs/global-keys.md). `screen-capture` is a picture of every screen, see [docs/screen-capture.md](docs/screen-capture.md). `tray` is an icon in the menu bar of a Mac and in the tray of Windows and Linux, the panel a click on it opens, and an app that lives only there, see [docs/tray.md](docs/tray.md). `start-at-login` starts the app when the user logs in, `StartAtLogin`, see [docs/start-at-login.md](docs/start-at-login.md). `video` is video
 playback, on desktop and iOS through a prebuilt static ffmpeg and kira, proven on macOS, Windows x64 and the iOS simulator, in a browser
 through a `<video>` element under the canvas. Where ffmpeg decodes it also gives pictures of a file with no view, the sound levels of a file for a waveform, a list of pieces played as 1 video with a volume per piece and music under it, and the export to an mp4 file with pictures and texts drawn over it, see [docs/video.md](docs/video.md). `inspect` is
 the remote inspector. `tv` is the key focus ring of a TV remote, `Focus`, which a tvOS build has with no feature and `make webos` turns on for an LG TV, see [docs/focus.md](docs/focus.md). No other build has a ring. `hot` is hot reload in the iOS and the Apple TV simulator, on a real iPhone and on a real Apple TV, the app as a dynamic library that a loader app swaps while it runs, see [docs/hot-reload.md](docs/hot-reload.md). `xr` is VR through OpenXR, the running scene in a headset with the head and the controllers, SteamVR on Windows through DX12 so far, see the doc of `hilen::xr`. `scene` is the 3D twin of `level`, physics on rapier3d and glam, its own
@@ -168,10 +168,10 @@ Do not read these upfront. Read the matching file only when the task touches tha
   signing contract and what the in place swap means for packaging. Read before wiring
   self update into an app or a daemon, or touching `hilen/src/system/updater.rs` or `hilen-updater`.
 - [docs/links.md](docs/links.md) — links that open the app: `Links::on_open`, the `[links]` table
-  of `hilen.toml`, what each platform does, and `AppLinks` in `hilen-server` that serves the 2
+  of `te.toml`, what each platform does, and `AppLinks` in `hilen-server` that serves the 2
   well-known files. Read before touching `hilen/src/system/links`, `app_links.rs` or a link flow.
 - [docs/open-files.md](docs/open-files.md) — files that open the app, Open With on a Mac:
-  `OpenFiles::on_open`, the `[open_files]` table of `hilen.toml` and `build/release/mac_install.py`
+  `OpenFiles::on_open`, the `[open_files]` table of `te.toml` and `build/release/mac_install.py`
   for a local bundle. Read before touching `hilen/src/system/open_files.rs`.
 - [docs/intents.md](docs/intents.md) — the `intents` feature: `Intents::on`, `options` and
   `options_changed`, the `[[intent]]` tables, Apple's rules for phrases, the start in the
@@ -181,7 +181,7 @@ Do not read these upfront. Read the matching file only when the task touches tha
   `hilen-server` that sends through APNs. Read before touching `hilen/src/push`,
   `hilen/src/system/ios_delegate.rs` or `hilen-server/src/push`.
 - [docs/widgets.md](docs/widgets.md) — a home screen widget and a Live Activity on iOS: the
-  `[widget]` table of `hilen.toml`, the Swift folders of the app, the shared keychain group and
+  `[widget]` table of `te.toml`, the Swift folders of the app, the shared keychain group and
   `SecretStore::shared`. Read before touching `hilen-mobile/src/widget` or a widget of an app.
 - [docs/windows.md](docs/windows.md) — why Windows renders through DX12, the silent Intel
   Vulkan crash it avoids, and how to read a `0xc0000005` from the event log. Read before
@@ -276,7 +276,7 @@ Do not read these upfront. Read the matching file only when the task touches tha
   the next start, `App::visit_report_path`, the steps, the panic report. Read before
   touching `web_visit.rs` or the report path of an app.
 - [docs/webos.md](docs/webos.md) — an app on an LG TV as a web page: `make webos`, the
-  `[webos]` table of `hilen.toml`, the Chromium 79 build flags, the start script rewrite, what the TV needed from the engine, the plain
+  `[webos]` table of `te.toml`, the Chromium 79 build flags, the start script rewrite, what the TV needed from the engine, the plain
   canvas format, no texture copy, 1 sample, lazy pictures, shared text pipelines, and
   how to read a page log and run the UI suite on the TV. Read before touching the wasm
   build for an old browser, `window/msaa.rs`, `window/image/pending.rs`, or anything
@@ -392,14 +392,14 @@ re-exports it, and a service with no window and no server uses it directly.
 ## Data folder
 
 All data of an app lives in `~/.config/<project_name>` on desktop. The name is the
-`project_name` of the `hilen.toml` above the app crate, `hilen::register_app!(MyApp)`
+`project_name` of the `te.toml` above the app crate, `hilen::register_app!(MyApp)`
 reads it at build time and an app without that line stops at start. The engine creates
 the folder and sets it as the `OnDisk` root before `before_launch`. `Paths::storage()`
 returns it. `HILEN_DATA_DIR=<folder>` in the env moves it for 1 run of a desktop app, for a
 check on a copy of the data, a test run ignores it. On iOS and Android the folder is `.<exe name>` inside the documents dir
 and inside the private files dir, made and set as the root the same way. A backend
 gets the same folder from `hilen_server::data_dir!()`, so a Docker build of a backend
-has to copy `hilen.toml` in. The test runners start the engine's own app, which has no
+has to copy `te.toml` in. The test runners start the engine's own app, which has no
 name, their storage is a folder in the temp dir.
 
 Downloaded images can be kept on disk, `Image::set_download_cache_dir`.

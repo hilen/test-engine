@@ -20,7 +20,7 @@ OpenFiles::on_open(self, move |path: PathBuf| {
   That is how the file of a cold start arrives.
 - Each path is given once.
 
-## hilen.toml
+## te.toml
 
 ```toml
 [open_files]
@@ -45,7 +45,7 @@ The rest is open, see the entry in [roadmap.md](roadmap.md).
 
 Open With needs a bundle that the system knows. `build/release/mac_install.py`, run from
 the app folder, makes a bundle of `target/release/<name>`, signs it for this machine and
-puts it into `/Applications`. It reads `hilen.toml` and not cargo, so it also runs on a
+puts it into `/Applications`. It reads `te.toml` and not cargo, so it also runs on a
 machine with no cargo. A release goes through `mac.py`.
 
 The bundle in `target` is unregistered and deleted. With it the system lists the app

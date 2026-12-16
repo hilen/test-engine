@@ -1,7 +1,7 @@
 //! The files the system asks the app to open, from Open With or a double
 //! click. Each platform hands a path to `receive`, and `OpenFiles::on_open`
 //! gives it to the app on the main thread. The file types are in the
-//! `[open_files]` table of `hilen.toml`, which the packaging writes.
+//! `[open_files]` table of `te.toml`, which the packaging writes.
 //!
 //! A file that comes before anybody listens is kept, the file of a cold start
 //! most of all. It goes to the first view that subscribes.

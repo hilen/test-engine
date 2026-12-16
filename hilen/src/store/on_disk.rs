@@ -483,7 +483,7 @@ mod test {
             process::id,
         };
 
-        let root = temp_dir().join(format!("hilen_toml_store_{}", id()));
+        let root = temp_dir().join(format!("te_toml_store_{}", id()));
         create_dir_all(&root).unwrap();
         OnDisk::<()>::set_root_path(&root);
         let store = OnDisk::<Data>::new("data.toml");

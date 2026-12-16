@@ -43,7 +43,7 @@ if let Some(info) = check(&source).await? {
   process default once, a second install changes nothing.
 - The release scripts sign a daemon binary like an app binary,
   `uv run build/release/sign.py <file>` takes any file. A daemon listed in
-  `daemons` of the `[release]` table of `hilen.toml` is built, signed and
+  `daemons` of the `[release]` table of `te.toml` is built, signed and
   given its own `<daemon>-updater.json` by the shared release workflow, the
   hilen skill chapter `updater.md` has the details.
 ## The app side
@@ -65,7 +65,7 @@ rest:
   `register_app!`.
 - The manifest address is `<DEFAULT_UPDATE_HOST>/<project_name>/updater.json`,
   with `https://get.vladas.xyz` as the host and the `project_name` of the app's
-  `hilen.toml`. An app that ships from another place returns the full address
+  `te.toml`. An app that ships from another place returns the full address
   from `App::update_url`.
 - The env var `<NAME>_UPDATE_URL`, the project name in capitals with `_` for
   `-`, wins over both. It points a build at a local file server with a hand

@@ -94,7 +94,7 @@ struct Session {
 /// A folder of an extension in `ts/` of the engine.
 fn engine_extension(folder: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../hilen/src/tray/gnome/ts")
+        .join("../test-engine/src/tray/gnome/ts")
         .join(folder)
 }
 

@@ -17,7 +17,7 @@
 //!
 //! Every call works from any thread. The first call that needs the camera
 //! asks the user for it. On iOS and on a packaged Mac app the system shows
-//! the `[camera] usage` text of `hilen.toml`, which the build writes into
+//! the `[camera] usage` text of `te.toml`, which the build writes into
 //! the app.
 
 mod backend;

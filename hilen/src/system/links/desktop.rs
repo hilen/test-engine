@@ -1,6 +1,6 @@
 //! A desktop app gets its link as an argument. The packaging registers the
 //! url scheme of the app with the system, see the `[links]` table of
-//! `hilen.toml`, and a click on such a link starts the app with the link
+//! `te.toml`, and a click on such a link starts the app with the link
 //! after the program name. On macOS a bundle gets it as an Apple Event, see
 //! `macos.rs`, an argument works there too, for a run from the terminal.
 //!
@@ -45,7 +45,7 @@ pub(crate) fn start() {
     crate::system::open_files::receive_from_args();
 
     let Some(scheme) = crate::app::hilen_link_scheme() else {
-        debug!("no [links] table in hilen.toml, the app takes no link at its start");
+        debug!("no [links] table in te.toml, the app takes no link at its start");
         return;
     };
     let name = hilen_project_name();
