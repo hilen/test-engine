@@ -19,7 +19,7 @@
 //!
 //! The first start asks the user for the microphone. On iOS and on a
 //! packaged Mac app the system shows the `[speech] usage` text of
-//! `hilen.toml`, which the build writes into the app.
+//! `te.toml`, which the build writes into the app.
 
 mod dictation;
 mod error;

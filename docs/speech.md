@@ -42,7 +42,7 @@ dictation.stop();
 - `Transcript` is the text logic alone, for an app that shows the words in its
   own view.
 
-The usage text is in `hilen.toml`, the build writes it where each system wants
+The usage text is in `te.toml`, the build writes it where each system wants
 it, `NSMicrophoneUsageDescription` on iOS and in a packaged Mac app, and the
 `audio-input` entitlement of a signed Mac release:
 

@@ -1,7 +1,7 @@
 //! The Wi-Fi multicast lock of Android. Without it the Wi-Fi of most phones
 //! drops every multicast packet, so no mDNS answer reaches the app. It needs
 //! the `CHANGE_WIFI_MULTICAST_STATE` permission, which the build puts into
-//! the manifest for an app with a `[local_network]` table in `hilen.toml`.
+//! the manifest for an app with a `[local_network]` table in `te.toml`.
 
 use anyhow::{Context, Result};
 use jni::{
@@ -22,7 +22,7 @@ impl MulticastLock {
     pub(super) fn acquire() -> Result<Option<Self>> {
         with_activity(|env, activity| {
             let lock = acquire(env, activity).inspect_err(|_| clear_exception(env)).context(
-                "Android gave no Wi-Fi multicast lock, the manifest needs CHANGE_WIFI_MULTICAST_STATE, add a [local_network] table to hilen.toml",
+                "Android gave no Wi-Fi multicast lock, the manifest needs CHANGE_WIFI_MULTICAST_STATE, add a [local_network] table to te.toml",
             )?;
             match lock {
                 Some(lock) => Ok(Some(Self(env.new_global_ref(&lock)?))),

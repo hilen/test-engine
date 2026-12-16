@@ -1,5 +1,5 @@
 //! Android starts the activity with a `VIEW` intent for an https link of a
-//! domain that `[links]` of `hilen.toml` names, and for a link of the url
+//! domain that `[links]` of `te.toml` names, and for a link of the url
 //! scheme. `hilen-mobile` writes the intent filters. The activity runs as
 //! `singleTask`, so a link while the app runs goes to `onNewIntent` of the
 //! same activity, and the template makes that the intent of the activity.

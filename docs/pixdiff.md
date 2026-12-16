@@ -12,7 +12,7 @@ screen colors wrong.
 Install from the repo:
 
 ```bash
-cargo install --path ~/dev/hilen/hilen-pixdiff
+cargo install --path ~/dev/test-engine/hilen-pixdiff
 ```
 
 ## The one command flow

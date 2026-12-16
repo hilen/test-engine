@@ -12,7 +12,7 @@ is a Mali-G51. The engine of a TV never updates, a firmware update keeps the sam
 ## The build
 
 `make webos-dist` builds the dist of the app for the TV, `make webos` also packs the
-app. Both are `build/web/webos.py` and read the `[webos]` table of `hilen.toml`:
+app. Both are `build/web/webos.py` and read the `[webos]` table of `te.toml`:
 
 ```toml
 [webos]

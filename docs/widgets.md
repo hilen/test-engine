@@ -42,7 +42,7 @@ template files.
 
 - A target `<App>Widget` with the bundle id `<bundle>.widget`, its `Info.plist` and
   entitlements in `mobile/iOS/<App>Widget/`, embedded into the app. Its version is the
-  `version` of `hilen.toml`, App Store Connect refuses an extension whose version is
+  `version` of `te.toml`, App Store Connect refuses an extension whose version is
   not the one of its app.
 - The minimum of the extension is written in quotes. `build/ios/build-project.py` of an
   app sets every unquoted `IPHONEOS_DEPLOYMENT_TARGET` to the minimum of the app, which

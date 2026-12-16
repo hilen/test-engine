@@ -141,7 +141,7 @@ make device args=tv          # a word in front picks the device, here the Apple 
   in `target/hot/picked-device`, or the only paired device.
 - The system of the build, iOS or tvOS, comes from the kind of the picked device.
 - The script finds the engine repo by itself, a folder `hilen` next to a folder above
-  the app, like `~/dev/hilen` for `~/dev/apps/banda`. `HILEN_REPO` names another one.
+  the app, like `~/dev/test-engine` for `~/dev/apps/banda`. `HILEN_REPO` names another one.
   The app is built with the engine of that folder, and so are the loader and the
   inspect tool.
 - A loader that does not answer is started with `devicectl` before the send. The device
@@ -248,7 +248,7 @@ for development and gives no promise for it.
 
 ### How it works
 
-- The loader is a development build with the bundle id of `hilen.toml`,
+- The loader is a development build with the bundle id of `te.toml`,
   `vladas.test-engine`, so it takes the place of the TestFlight demo on the
   phone. `build_device_loader` in `build/py/shared/hot.py` builds it with
   `clang`, with no Xcode project. It takes the development profile Xcode once

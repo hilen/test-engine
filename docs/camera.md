@@ -41,7 +41,7 @@ spawn(async move {
 - `Camera` is `Clone` and `Send`, it closes with its last clone. `FakeCamera`, with the
   `ui-tests` feature, is a camera with no hardware for tests.
 
-The usage text is in `hilen.toml`, the build writes it where each system wants it:
+The usage text is in `te.toml`, the build writes it where each system wants it:
 
 ```toml
 [camera]

@@ -14,7 +14,7 @@
 //! }
 //! ```
 //!
-//! Face ID on iOS needs the `[biometric] usage` text of `hilen.toml`, which
+//! Face ID on iOS needs the `[biometric] usage` text of `te.toml`, which
 //! the build writes into the app. Touch ID needs no text.
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]

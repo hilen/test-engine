@@ -1,5 +1,5 @@
 //! An iPhone opens the app for a universal link, an https link of a domain
-//! that `[links]` of `hilen.toml` names, and for a link of the url scheme.
+//! that `[links]` of `te.toml` names, and for a link of the url scheme.
 //! `hilen-mobile` writes the associated domains entitlement and the scheme.
 //! iOS gives such a link to the delegate of the app, as
 //! `application:continueUserActivity:restorationHandler:` and

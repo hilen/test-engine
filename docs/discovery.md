@@ -24,7 +24,7 @@ spawn(async move {
   first and link local last, `port` and `text`. `socket_address()` is the first
   address with the port.
 
-An app that browses on an iPhone names its types in `hilen.toml`:
+An app that browses on an iPhone names its types in `te.toml`:
 
 ```toml
 [local_network]

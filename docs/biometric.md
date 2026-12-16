@@ -63,7 +63,7 @@ androidx library, which the Android shell does not have.
 
 iOS fails a Face ID check of an app whose `Info.plist` has no
 `NSFaceIDUsageDescription`. The engine looks for the key first and gives `NoUsageText`
-in place of the prompt. The text comes from `hilen.toml`:
+in place of the prompt. The text comes from `te.toml`:
 
 ```toml
 [biometric]

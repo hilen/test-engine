@@ -16,7 +16,7 @@ use crate::interface::{
 
 pub const SIDEBAR_WIDTH: f32 = 240.0;
 const FOOTER_HEIGHT: f32 = 140.0;
-const REPO_URL: &str = "https://github.com/hilen/hilen";
+const REPO_URL: &str = "https://github.com/hilen/test-engine";
 
 /// The left column. Logo and wordmark, the page list in groups, a
 /// theme picker and a GitHub badge pinned to the bottom.

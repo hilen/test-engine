@@ -14,7 +14,7 @@
 //! ```
 //!
 //! Every path of the domain opens the app, the same on both phones. The
-//! domains themselves are in the `[links]` table of the app's `hilen.toml`.
+//! domains themselves are in the `[links]` table of the app's `te.toml`.
 
 use anyhow::{Result, ensure};
 use axum::{
@@ -48,7 +48,7 @@ impl AppLinks {
 
     /// An iOS app, by the team id of the Apple developer account, the 10
     /// letters in the top right corner of the developer portal, and the
-    /// `bundle_id` of `hilen.toml`.
+    /// `bundle_id` of `te.toml`.
     #[must_use]
     pub fn apple(mut self, team_id: &str, bundle_id: &str) -> Self {
         self.apple.push(format!("{team_id}.{bundle_id}"));

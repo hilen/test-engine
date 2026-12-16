@@ -215,7 +215,7 @@ impl State {
     fn fail(&self, error: i32) {
         let message = match error {
             ERROR_NO_AUTH => format!(
-                "The system does not let this app browse for {}. Add it to `services` of the [local_network] table in hilen.toml, it goes into NSBonjourServices of the Info.plist",
+                "The system does not let this app browse for {}. Add it to `services` of the [local_network] table in te.toml, it goes into NSBonjourServices of the Info.plist",
                 self.service_type
             ),
             ERROR_POLICY_DENIED => format!(

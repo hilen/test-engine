@@ -3,7 +3,7 @@
 An intent is an action the system runs in the app, like "Hey Siri, add to Shopping".
 iOS only for now. The engine half is the `intents` feature of `hilen`, in
 `hilen/src/intents`. The Swift half is made by `hilen-mobile` from the `[[intent]]`
-tables of `hilen.toml`. Shopping, `~/dev/apps/shopping`, is the first app with one.
+tables of `te.toml`. Shopping, `~/dev/apps/shopping`, is the first app with one.
 
 ## The table
 

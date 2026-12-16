@@ -10,7 +10,7 @@
 //! spawn(async { Push::request().await });
 //! ```
 //!
-//! The app needs `push = true` in the `[ios]` table of `hilen.toml`, which
+//! The app needs `push = true` in the `[ios]` table of `te.toml`, which
 //! writes the `aps-environment` entitlement.
 
 #[cfg(target_os = "ios")]

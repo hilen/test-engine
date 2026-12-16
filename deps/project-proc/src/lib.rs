@@ -1,7 +1,7 @@
-//! `project_name!()`, the `project_name` of the `hilen.toml` above the
+//! `project_name!()`, the `project_name` of the `te.toml` above the
 //! crate that calls it, as a string literal.
 //!
-//! An installed app has no `hilen.toml`, so the name goes into the binary
+//! An installed app has no `te.toml`, so the name goes into the binary
 //! at build time. The engine is built as a dependency and cannot tell
 //! where the app repo is. The crate that calls the macro always sits
 //! inside that repo, so the search starts at its own folder and walks up.
@@ -20,7 +20,7 @@ use proc_macro::TokenStream;
 use quote::quote;
 use serde::Deserialize;
 
-const FILE: &str = "hilen.toml";
+const FILE: &str = "te.toml";
 
 #[derive(Deserialize)]
 struct Project {
@@ -55,10 +55,10 @@ pub fn project_name(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// The `version` of the `hilen.toml` above the crate that calls it, as a
+/// The `version` of the `te.toml` above the crate that calls it, as a
 /// string literal, or the version of that crate's `Cargo.toml` when the file
 /// has none. The iOS, tvOS and Android projects of an app are stamped with
-/// the version of `hilen.toml`, `register_app!` reports it from there.
+/// the version of `te.toml`, `register_app!` reports it from there.
 #[proc_macro]
 pub fn app_version(input: TokenStream) -> TokenStream {
     let found = if input.is_empty() {
@@ -103,7 +103,7 @@ pub fn build_time(input: TokenStream) -> TokenStream {
     quote! { #seconds }.into()
 }
 
-/// The url scheme of the `[links]` table of the `hilen.toml` above the crate
+/// The url scheme of the `[links]` table of the `te.toml` above the crate
 /// that calls it, as `Some("shopping")`, or `None` for an app with no such
 /// table. The scheme is `scheme` of the table, else the `project_name` in
 /// lower case with `-` for `_`. A desktop app reads it to find the link in
@@ -168,7 +168,7 @@ pub fn embedded_assets(input: TokenStream) -> TokenStream {
     .into()
 }
 
-/// The nearest `hilen.toml` at `start` or above it, and its `project_name`.
+/// The nearest `te.toml` at `start` or above it, and its `project_name`.
 fn find(start: &Path) -> Result<(PathBuf, String)> {
     let path = start
         .ancestors()
@@ -201,7 +201,7 @@ struct VersionFile {
     version: Option<String>,
 }
 
-/// The nearest `hilen.toml` and its `version`, none when it has no such
+/// The nearest `te.toml` and its `version`, none when it has no such
 /// key or an empty one.
 fn find_version(start: &Path) -> Result<(PathBuf, Option<String>)> {
     let (path, _) = find(start)?;
@@ -223,7 +223,7 @@ struct LinksTable {
     scheme: Option<String>,
 }
 
-/// The nearest `hilen.toml` and the url scheme of its `[links]` table.
+/// The nearest `te.toml` and the url scheme of its `[links]` table.
 fn find_link_scheme(start: &Path) -> Result<(PathBuf, Option<String>)> {
     let (path, name) = find(start)?;
     let text = read_to_string(&path).with_context(|| format!("cannot read {}", path.display()))?;

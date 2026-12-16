@@ -1,5 +1,5 @@
 //! The C functions the Swift of the intents calls, made by `hilen-mobile` from
-//! the `[[intent]]` tables of `hilen.toml`. Their declarations are
+//! the `[[intent]]` tables of `te.toml`. Their declarations are
 //! `HilenIntents.h` in the generated project. The Swift calls them on the main
 //! queue, which `UIKit` drains also while the app runs in the background with
 //! no window.

@@ -175,7 +175,7 @@ screen-capture = ["gpu", "dep:xcap"]
 push = ["dep:futures-channel", "dep:hex", "dep:objc2-user-notifications"]
 # Actions the system runs in the app, like a sentence said to Siri, see
 # docs/intents.md. iOS only for now, the Swift comes from the [[intent]]
-# tables of hilen.toml.
+# tables of te.toml.
 intents = []
 # Video playback through a prebuilt static ffmpeg, hardware decode through
 # VideoToolbox, VAAPI or D3D11VA, sound through kira. Desktop and iOS, in a

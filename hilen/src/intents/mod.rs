@@ -12,7 +12,7 @@
 //! Intents::options("list", || lists().map(|l| IntentOption::new(l.id, l.name)).collect());
 //! ```
 //!
-//! The intents and their phrases are the `[[intent]]` tables of `hilen.toml`,
+//! The intents and their phrases are the `[[intent]]` tables of `te.toml`,
 //! `hilen-mobile` makes their Swift. On iOS the system can start the app in
 //! the background for an intent, with no window and no `setup` of a view, so
 //! an app registers its handlers in `App::before_launch`.
@@ -92,7 +92,7 @@ impl Intents {
         cfg!(target_os = "ios")
     }
 
-    /// Runs `handler` for the intent `name` of `hilen.toml`, on the main
+    /// Runs `handler` for the intent `name` of `te.toml`, on the main
     /// thread. The work that needs the state of the app goes in the closure,
     /// the future may wait for the network. Its text is the answer of the
     /// system. A second call for the same name takes the place of the first.

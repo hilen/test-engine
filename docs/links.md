@@ -26,7 +26,7 @@ Links::on_open(self, move |link: OpenedLink| {
 - It is an event a view subscribes to, not a hook of `App`. A UI test runs under
   the app of the runner, a hook of the app under test would never be called.
 
-`hilen.toml` names what the app takes:
+`te.toml` names what the app takes:
 
 ```toml
 [links]

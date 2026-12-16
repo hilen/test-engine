@@ -76,7 +76,7 @@ impl Paths {
     }
 
     /// The data folder of the app. On desktop `~/.config/<project_name>`,
-    /// with the name from the app's `hilen.toml`, so every binary of one
+    /// with the name from the app's `te.toml`, so every binary of one
     /// project shares one folder. On a phone a folder inside the documents
     /// dir on iOS and inside the private files dir on Android. The engine
     /// creates it and makes it the `OnDisk` root before `before_launch` runs.

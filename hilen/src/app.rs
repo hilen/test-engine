@@ -203,7 +203,7 @@ unsafe extern "Rust" {
 }
 
 /// The version of the app the user has, for an About line, a log line or a
-/// request header. It is the `version` of `hilen.toml` on iOS, tvOS and
+/// request header. It is the `version` of `te.toml` on iOS, tvOS and
 /// Android, whose projects are stamped with it, and the version of
 /// `Cargo.toml` on a desktop, which its releases and its updater use.
 /// `env!("CARGO_PKG_VERSION")` in an app is the desktop number on a phone too.
@@ -240,7 +240,7 @@ unsafe extern "Rust" {
     pub(crate) safe fn hilen_app_build_time() -> u64;
 }
 
-/// The `project_name` of the app's `hilen.toml`, the name of its data
+/// The `project_name` of the app's `te.toml`, the name of its data
 /// folder and of its Sentry release. `register_app!` puts the real one into
 /// the final crate, this one is linked when an app has no `register_app!`.
 #[cfg(not(ios))]
@@ -250,7 +250,7 @@ pub extern "Rust" fn hilen_project_name() -> &'static str {
     panic!("The app has no name, add hilen::register_app!(YourApp) to its main.rs")
 }
 
-/// The url scheme of the `[links]` table of the app's `hilen.toml`, which a
+/// The url scheme of the `[links]` table of the app's `te.toml`, which a
 /// desktop start looks for in its arguments, see `system::Links`.
 /// `register_app!` puts the real one into the final crate, an app without it
 /// has no scheme.
@@ -291,7 +291,7 @@ macro_rules! embed_assets {
 
 /// The version of the app, what the updater compares a manifest against and
 /// what a Sentry release carries. `register_app!` puts the real one into the
-/// final crate: the `version` of `hilen.toml` on iOS, tvOS and Android, whose
+/// final crate: the `version` of `te.toml` on iOS, tvOS and Android, whose
 /// projects are stamped with it, the version of the package everywhere else.
 #[cfg(not(ios))]
 #[unsafe(no_mangle)]
@@ -310,7 +310,7 @@ macro_rules! register_app {
             hilen::project_name!()
         }
 
-        // A phone and a TV app is stamped with the version of hilen.toml.
+        // A phone and a TV app is stamped with the version of te.toml.
         // A desktop release, its updater and `make patch` use Cargo.toml.
         #[unsafe(no_mangle)]
         pub extern "Rust" fn hilen_app_version() -> &'static str {
