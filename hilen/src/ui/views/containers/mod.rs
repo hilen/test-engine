@@ -11,6 +11,7 @@ pub use table_view::*;
 pub use tree_table::*;
 mod movable_view;
 mod split_handle;
+pub use split_handle::SplitHandle;
 mod split_view;
 /// Hover needs a pointer, and there is no such thing on a touch screen.
 #[cfg(all(feature = "ui-tests", any(desktop, wasm)))]

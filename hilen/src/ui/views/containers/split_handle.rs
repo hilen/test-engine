@@ -13,19 +13,19 @@ use crate::{
 /// The visible divider line.
 const LINE_WIDTH: f32 = 2.0;
 
-/// The grab zone around the line. A finger needs more than a cursor.
-pub(crate) fn grab_width() -> f32 {
-    if Platform::MOBILE { 24.0 } else { 10.0 }
-}
-
-/// The invisible strip a divider is dragged by. Wider than the line it
-/// draws, always on top of the panel content it overlaps, and it keeps
-/// the resize cursor and its highlight for the whole drag.
+/// The invisible strip a divider is dragged by, the one between the panels
+/// of `SplitView`, or one an app puts on a line of its own, like the line
+/// between 2 column titles. Wider than the line it draws, always on top of
+/// the content it overlaps, and it keeps the resize cursor and its
+/// highlight for the whole drag.
+///
+/// The owner sets its frame, `grab_width` wide and centered on the line,
+/// and moves what the line divides on `dragged`.
 ///
 /// It stands upright and is dragged left and right, until `lay_flat`
 /// makes it a divider that is dragged up and down.
 #[view]
-pub(crate) struct SplitHandle {
+pub struct SplitHandle {
     dragging:   bool,
     flat:       bool,
     /// Where the cursor was on the drag axis when the drag began.
@@ -90,21 +90,35 @@ impl Setup for SplitHandle {
     }
 }
 
+impl SplitHandle {
+    /// How wide the strip is that takes the drag. A finger needs more than
+    /// a cursor.
+    pub fn grab_width() -> f32 {
+        if Platform::MOBILE { 24.0 } else { 10.0 }
+    }
+}
+
 #[ui_proc::design_calls]
 impl SplitHandle {
     /// The line lies flat and the drag goes up and down.
-    pub(crate) fn lay_flat(mut self: Weak<Self>) {
+    pub fn lay_flat(mut self: Weak<Self>) -> Weak<Self> {
         self.flat = true;
         self.__base_view().hover_cursor = Some(CursorIcon::RowResize);
         self.line.place().clear().center_y().h(LINE_WIDTH).lr(0);
+        self
     }
 
     /// The line colors: `idle` normally, `active` while hovered or
     /// dragged.
-    pub(crate) fn set_colors(mut self: Weak<Self>, idle: UIColor, active: UIColor) {
-        self.idle_color = idle;
-        self.active_color = active;
+    pub fn set_colors(
+        mut self: Weak<Self>,
+        idle: impl Into<UIColor>,
+        active: impl Into<UIColor>,
+    ) -> Weak<Self> {
+        self.idle_color = idle.into();
+        self.active_color = active.into();
         self.apply_color();
+        self
     }
 
     /// The cursor on the axis the handle is dragged along.

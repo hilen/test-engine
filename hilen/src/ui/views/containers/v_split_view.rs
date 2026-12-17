@@ -1,6 +1,6 @@
 use ui_proc::view;
 
-use super::split_handle::{SplitHandle, grab_width};
+use super::split_handle::SplitHandle;
 use crate::{
     self as hilen,
     deps::{refs::Weak, vents::Event},
@@ -123,7 +123,7 @@ impl VSplitView {
     fn layout_panels(self: Weak<Self>) {
         let width = self.width();
         let height = self.height();
-        let grab = grab_width();
+        let grab = SplitHandle::grab_width();
 
         let bottom_height = if self.bottom_hidden {
             0.0
