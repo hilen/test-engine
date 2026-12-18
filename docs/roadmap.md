@@ -19,6 +19,23 @@ learners), the beekeeper web UI in the `local` repo at `beekeeper/web`, and kuka
 github.com/hilen/kukareker (a git client). Full visual and functional parity with each
 original is the acceptance bar. Their ports drove the gaps below.
 
+## A maximized window comes back maximized when its monitor is gone
+
+- Current: `resolve` in `hilen/src/window/placement.rs` applies a saved placement as is
+  only when a monitor with the saved name is attached. Otherwise it centers the window
+  on the primary display at 80 percent of its size with `maximized: false`, so a
+  maximized window comes back as a normal one. On GNOME on Wayland the name winit gives
+  a monitor is its connector, like `DP-4`, and a laptop dock can give the same monitor
+  another connector after a boot. At a login the dock monitors can also come on after
+  the apps start, with only the laptop screen there. The engine then saves the small
+  size, so the next start is small too.
+- Needed: a saved maximized window comes back maximized on the primary display when its
+  saved monitor is gone. A unit test next to `missing_monitor_centers_on_primary` pins
+  it.
+- Blocks: codeloom, banda and kukareker on a laptop that starts them at login. After a
+  boot that changed the connectors, or a login before the dock monitors are on, they
+  open small and not maximized.
+
 ## Model files in a browser
 
 - Current: `PreparedMesh::from_model_file`, the KTX2 decode and the
