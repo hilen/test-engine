@@ -5,7 +5,7 @@ use parking_lot::Mutex;
 #[cfg(all(not_wasm, feature = "gpu"))]
 use plat::Platform;
 #[cfg(all(not_wasm, feature = "gpu"))]
-use winit::event_loop::{ControlFlow, EventLoopProxy};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
 
 #[cfg(all(not_wasm, not_ios, feature = "gpu"))]
 use crate::deps::hreads::is_main_thread;
@@ -105,6 +105,11 @@ pub(crate) enum Pacer {
     /// refresh however often a redraw is asked. A polling loop so spins
     /// between 2 frames, which took a whole core of an iPhone.
     FrameWake,
+    /// The loop sleeps, and the frame callback of the compositor wakes it.
+    /// For Wayland. winit holds a redraw there until the compositor asks for
+    /// the next frame, so a polling loop spins between 2 frames, which took a
+    /// whole core of an M1 Pro under Aurora.
+    Compositor,
 }
 
 #[cfg(all(not_wasm, feature = "gpu"))]
@@ -115,6 +120,22 @@ impl Pacer {
         } else {
             Self::Poll
         }
+    }
+
+    /// Whether Linux runs on Wayland is known only from the running loop.
+    #[cfg(linux)]
+    pub(crate) fn of_loop(event_loop: &ActiveEventLoop) -> Self {
+        use winit::platform::wayland::ActiveEventLoopExtWayland;
+        if event_loop.is_wayland() {
+            Self::Compositor
+        } else {
+            Self::of_platform()
+        }
+    }
+
+    #[cfg(not(linux))]
+    pub(crate) fn of_loop(_: &ActiveEventLoop) -> Self {
+        Self::of_platform()
     }
 
     /// Whether a frame that was just drawn has to wake the loop.
@@ -250,7 +271,7 @@ pub(crate) fn frame_pacing(
     if continuous {
         return Some(match pacer {
             Pacer::Poll => ControlFlow::Poll,
-            Pacer::FrameWake => ControlFlow::Wait,
+            Pacer::FrameWake | Pacer::Compositor => ControlFlow::Wait,
         });
     }
     pending.then_some(ControlFlow::Wait)
@@ -262,7 +283,7 @@ mod test {
 
     use super::{Pacer, Visibility, frame_pacing};
 
-    const PACERS: [Pacer; 2] = [Pacer::Poll, Pacer::FrameWake];
+    const PACERS: [Pacer; 3] = [Pacer::Poll, Pacer::FrameWake, Pacer::Compositor];
 
     // Regression: a minimized window with a live animation used to keep the
     // loop polling at full speed, drawing frames nobody could see.
@@ -328,6 +349,25 @@ mod test {
             frame_pacing(Visibility::Visible, false, false, Pacer::FrameWake),
             None
         );
+    }
+
+    // A Wayland loop that polls spins between 2 frame callbacks, a whole
+    // core of an M1 Pro under Aurora while an animation lives.
+    #[test]
+    fn compositor_waits_for_the_frame_callback() {
+        for continuous in [true, false] {
+            for pending in [true, false] {
+                assert_ne!(
+                    frame_pacing(Visibility::Visible, continuous, pending, Pacer::Compositor),
+                    Some(ControlFlow::Poll)
+                );
+            }
+        }
+        assert_eq!(
+            frame_pacing(Visibility::Visible, true, false, Pacer::Compositor),
+            Some(ControlFlow::Wait)
+        );
+        assert!(!Pacer::Compositor.wakes_after_frame(true));
     }
 
     // A loop that sleeps draws the next frame of an animation only when

@@ -117,8 +117,13 @@ iterations that draw nothing and a flag would read false there.
 
 What brings the loop to its next iteration is the `Pacer` of the platform, in `redraw.rs`:
 
-- `Pacer::Poll`, on desktop and Android. `about_to_wait` sets `ControlFlow::Poll`. Every
-  iteration draws a frame and the draw waits for the screen, so the loop does not spin.
+- `Pacer::Poll`, on macOS, Windows, Linux with X11 and Android. `about_to_wait` sets
+  `ControlFlow::Poll`. Every iteration draws a frame and the draw waits for the screen, so
+  the loop does not spin.
+- `Pacer::Compositor`, on Linux with Wayland. `about_to_wait` sets `ControlFlow::Wait` and the
+  loop sleeps. winit holds a redraw until the frame callback of the compositor comes, and that
+  callback wakes the loop for the next frame. `Pacer::of_loop` asks the running loop, the
+  platform alone does not tell Wayland from X11.
 - `Pacer::FrameWake`, on iOS and tvOS. `about_to_wait` sets `ControlFlow::Wait` and the loop
   sleeps. After every drawn frame `frame_drawn` wakes the loop once while continuous work
   lives, the next iteration asks for the next frame, and UIKit draws it on the next screen
@@ -133,9 +138,17 @@ and the drawing was 3.5 percent of it. With `FrameWake` the same build on the sa
 measured on 2026-10-11 with `xcrun xctrace record` and the templates Activity Monitor and
 Time Profiler: the process went from 89 to 33 percent CPU at the same 60 frames a second,
 the drawing is 86 percent of the main thread, and with nothing that moves the process sits
-at 0 to 1 percent. tvOS was not measured. The unit tests next to `frame_pacing` hold both pacers.
+at 0 to 1 percent. tvOS was not measured. The unit tests next to `frame_pacing` hold every pacer.
 A desktop UI test cannot catch this: a headless run has no winit loop, and a desktop window
 runs another winit backend, where `Poll` is right.
+
+Wayland must not use `Poll` either. A redraw there waits for the frame callback,
+`frame_callback_state` in `src/platform_impl/linux/wayland/event_loop/mod.rs` of the fork, and
+the draw does not block, so a polling loop goes around with nothing to do between 2 frames.
+In banda on an M1 Pro under Aurora the main thread took a whole core at 120 frames a second
+while a mark pulsed, most of it in `poll` and `clock_gettime` by `perf`. With `Compositor` the
+whole process took 12 percent of a core at the same rate, and the main thread sleeps about 200
+times a second.
 
 A covered window holds every frame. winit's occluded event fires when the window is
 minimized, fully covered or on another desktop, the app handler stores it, and

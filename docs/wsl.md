@@ -44,16 +44,18 @@ packages, nothing under `/usr` changes.
 Two things make the engine use it:
 
 - `dzn` reports Vulkan conformance version 0 and wgpu hides such adapters.
-  `Window::instance` sets `ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER` when
-  `WSL_DISTRO_NAME` is set. With both drivers installed wgpu then ranks the
+  `Window::instance` sets `ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER` on every
+  Linux, `instance_flags` in `window.rs`, since the M1 driver of Aurora
+  reports version 0 too. With both drivers installed wgpu then ranks the
   integrated GPU above the CPU device and picks `dzn` on its own.
 - Rendering through `dzn` cut the main thread of the same session from 28 s
   to 2 s per 100 s and left the `llvmpipe` threads idle.
 
-The log line is `Backend: vulkan` either way. To tell them apart look at the
-threads of the running process, `top -H`: busy `llvmpipe-N` threads mean
-software. `vulkaninfo --summary` lists `Microsoft Direct3D12 (<GPU name>)`
-first when the driver works.
+The `Backend: vulkan` line is the same either way. The `GPU:` line after it
+names the device and its driver, `llvmpipe` there means software. The
+threads of the running process tell it too, `top -H`: busy `llvmpipe-N`
+threads mean software. `vulkaninfo --summary` lists
+`Microsoft Direct3D12 (<GPU name>)` first when the driver works.
 
 GL is no way out. WSLg's X server offers EGL no DRI3, so GL through X11 is
 software too, and the UI pipelines fail validation on the GL backend anyway.

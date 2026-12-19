@@ -11,12 +11,10 @@ use log::{info, warn};
 use plat::Platform;
 #[cfg(not_wasm)]
 use wgpu::CompositeAlphaMode;
-#[cfg(linux)]
-use wgpu::InstanceFlags;
 use wgpu::{
     Adapter, Backends, Device, DeviceDescriptor, ExperimentalFeatures, Features, Instance,
-    InstanceDescriptor, Limits, MemoryHints, PowerPreference, PresentMode, Queue, RequestAdapterOptions,
-    SurfaceColorSpace, SurfaceConfiguration, TextureUsages, Trace,
+    InstanceDescriptor, InstanceFlags, Limits, MemoryHints, PowerPreference, PresentMode, Queue,
+    RequestAdapterOptions, SurfaceColorSpace, SurfaceConfiguration, TextureUsages, Trace,
 };
 use winit::{dpi::PhysicalSize, event_loop::EventLoopProxy};
 
@@ -220,12 +218,6 @@ impl Window {
     /// `ERROR_NATIVE_WINDOW_IN_USE_KHR` and wgpu-hal panics instead of
     /// skipping that backend. `WGPU_BACKEND` still overrides the choice on
     /// any platform.
-    ///
-    /// WSL allows a non conformant adapter. The only Vulkan driver that
-    /// reaches the Windows GPU there is Mesa's Direct3D 12 one, and it
-    /// reports conformance version 0, which wgpu hides by default. Without
-    /// the flag wgpu falls back to the CPU lavapipe and draws every frame
-    /// in software on every core, see docs/wsl.md.
     fn instance() -> Instance {
         let mut descriptor = InstanceDescriptor::new_without_display_handle();
 
@@ -237,12 +229,23 @@ impl Window {
             descriptor.backends = Backends::VULKAN;
         }
 
-        #[cfg(linux)]
-        if crate::window::wsl::active() {
-            descriptor.flags |= InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER;
-        }
+        descriptor.flags |= Self::instance_flags();
 
         Instance::new(descriptor.with_env())
+    }
+
+    /// Linux shows a non conformant adapter. A Mesa driver that has not
+    /// passed the Vulkan test suite reports conformance version 0, and wgpu
+    /// hides it by default. The M1 driver of Aurora, Borealis, is one, and
+    /// so is the Direct3D 12 driver of WSL. Without the flag wgpu falls back
+    /// to the CPU lavapipe and draws every frame in software on every core,
+    /// see docs/wsl.md.
+    fn instance_flags() -> InstanceFlags {
+        if Platform::LINUX {
+            InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER
+        } else {
+            InstanceFlags::empty()
+        }
     }
 
     async fn request_device(adapter: &Adapter) -> Result<(Device, Queue)> {
@@ -427,6 +430,10 @@ impl Window {
         set_adapter(&info);
 
         info!("Backend: {}", info.backend);
+        info!(
+            "GPU: {}, {:?}, driver {} {}",
+            info.name, info.device_type, info.driver, info.driver_info
+        );
         #[cfg(wasm)]
         crate::web_visit::step(format!(
             "adapter {} {} {} {}",
@@ -830,6 +837,15 @@ mod test {
     use wgpu::Limits;
 
     use super::Window;
+
+    // The M1 driver of Aurora reports Vulkan conformance 0. Without the flag
+    // wgpu hides it and the app draws every frame on the CPU.
+    #[cfg(linux)]
+    #[test]
+    fn linux_shows_a_noncompliant_adapter() {
+        let flags = Window::instance_flags();
+        assert!(flags.contains(wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER));
+    }
 
     #[cfg(not_wasm)]
     mod first_device {

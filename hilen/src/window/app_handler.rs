@@ -692,16 +692,17 @@ impl ApplicationHandler<UserEvent> for AppHandler {
             if extras && (needs_render || continuous) {
                 crate::window::extra::request_redraws();
             }
+            let pacer = crate::window::Pacer::of_loop(event_loop);
             let flow = crate::window::frame_pacing(
                 crate::window::visibility(
                     Self::window().state.screenshot_pending() || frame_control::offscreen_wanted(),
                 ),
                 continuous,
                 needs_render,
-                crate::window::Pacer::of_platform(),
+                pacer,
             );
             let Some(flow) = flow else {
-                event_loop.set_control_flow(if extras && continuous {
+                event_loop.set_control_flow(if extras && continuous && pacer == crate::window::Pacer::Poll {
                     ControlFlow::Poll
                 } else {
                     ControlFlow::Wait
