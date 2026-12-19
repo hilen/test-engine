@@ -5,6 +5,13 @@ A recycling table over `TableData`. The code is in
 `scrolling.md` chapter of the hilen skill. This file holds what the engine does
 inside.
 
+## Scrollbars
+
+`ScrollView` and `TableView` show a scrollbar on each axis where the content overflows.
+Use `set_horizontal_scrollbar_visible(false)` or `set_vertical_scrollbar_visible(false)`
+to hide one bar and its drag area. The wheel, dragging the content and setting the
+offset still work. Pass `true` to show the bar again.
+
 ## What a layout keeps
 
 - A table with `set_variable_heights(true)` keeps `row_offsets`, the top of every

@@ -366,22 +366,6 @@ narrower, the row stays at its start and the selected tab is out of sight.
   works right after a change of rules or a resize.
 - Blocks: the tab row of flixen after a window resize from wide to narrow.
 
-## A scroll view with no scroll bar
-
-Its row of library tabs scrolls sideways on a phone, where 4 of 7 tabs do not fit. A bar
-under the tabs runs into the line that marks the selected tab, and a row of tabs on a
-phone shows no bar.
-
-- Current: `ScrollView::update_bar` and `update_bar_x` in
-  `hilen/src/ui/views/containers/scrolling/scroll_view.rs` show a bar whenever the
-  content is longer than the view. No call hides it, `scrolling.md` in the skill and
-  the docs name none.
-- Needed: a call on `ScrollView`, and on `TableView` through it, that turns the bars
-  off, each way on its own. The content still scrolls by drag, wheel and
-  `set_content_offset_x`. A view with the bars off has no grab area either.
-- Blocks: the sideways tab row of flixen, which shows a bar under its tabs until then.
-  Also the strip of recent posters there, which shows a bar under its captions.
-
 ## Text selection on a touch screen, like native iOS
 
 - Current: a long press on a selectable label or markdown view takes the word under

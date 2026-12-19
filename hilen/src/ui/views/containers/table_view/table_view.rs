@@ -352,6 +352,16 @@ impl TableView {
         self
     }
 
+    pub fn set_horizontal_scrollbar_visible(&self, visible: bool) -> &Self {
+        self.scroll.set_horizontal_scrollbar_visible(visible);
+        self
+    }
+
+    pub fn set_vertical_scrollbar_visible(&self, visible: bool) -> &Self {
+        self.scroll.set_vertical_scrollbar_visible(visible);
+        self
+    }
+
     /// Sets the sideways scroll position: 0 is the left edge, negative
     /// values scroll right. Clamped to the scrollable range.
     pub fn set_content_offset_x(&self, offset: impl ToF32) -> &Self {

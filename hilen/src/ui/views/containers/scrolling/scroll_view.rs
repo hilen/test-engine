@@ -1,3 +1,7 @@
+mod bars;
+#[cfg(feature = "ui-tests")]
+mod visibility_test;
+
 use std::ops::{DerefMut, Neg};
 
 #[cfg(any(feature = "gpu", tv))]
@@ -76,6 +80,12 @@ struct End {
     shown: bool,
 }
 
+#[derive(Default)]
+struct HiddenBars {
+    horizontal: bool,
+    vertical:   bool,
+}
+
 #[view]
 pub struct ScrollView {
     inertia:            f32,
@@ -93,6 +103,7 @@ pub struct ScrollView {
     drag_sideways:      bool,
     manual_content:     ManualContent,
     drag_disabled:      bool,
+    hidden_bars:        HiddenBars,
     /// The press that began on a bar, see `BarGrab`.
     bar_grab:           Option<BarGrab>,
     /// The sideways offset: 0 at the left edge, negative right of it.
@@ -127,6 +138,27 @@ impl ScrollView {
     // Content offset must be negative
     fn max_offset(&self) -> f32 {
         (self.content.content_size.height - self.height()).neg().min(0.0)
+    }
+
+    pub fn set_horizontal_scrollbar_visible(&self, visible: bool) -> &Self {
+        let mut this = weak_from_ref(self);
+        this.hidden_bars.horizontal = !visible;
+        if !visible && this.bar_grab.is_some_and(|grab| grab.sideways) {
+            this.bar_grab = None;
+        }
+        this.update_bar_x();
+        self
+    }
+
+    pub fn set_vertical_scrollbar_visible(&self, visible: bool) -> &Self {
+        let mut this = weak_from_ref(self);
+        this.hidden_bars.vertical = !visible;
+        if !visible && this.bar_grab.is_some_and(|grab| !grab.sideways) {
+            this.bar_grab = None;
+        }
+        this.update_bar();
+        this.update_bar_x();
+        self
     }
 
     /// A drag no longer scrolls, the wheel and `set_content_offset` still
@@ -359,104 +391,6 @@ impl ViewCallbacks for ScrollView {
 
         self.update_bar();
         self.update_bar_x();
-    }
-}
-
-#[ui_proc::design_calls]
-impl ScrollView {
-    fn update_bar(&mut self) {
-        let height = self.height();
-        let content = self.content.content_size.height;
-
-        if content <= height || height <= 0.0 {
-            self.bar.set_hidden(true);
-            return;
-        }
-
-        let (track, length) = Self::bar_track(height, content, 0.0);
-        let offset = -self.content.__base_view().__content_offset;
-        let y = BAR_INSET + (track - length) * offset / (content - height);
-
-        self.bar.set_hidden(false);
-        self.bar.set_frame((self.width() - BAR_WIDTH - BAR_INSET, y, BAR_WIDTH, length));
-    }
-
-    /// The room a bar moves in and its length, for a view `side` long
-    /// that shows this much of `content`. `corner` is kept free at the
-    /// end of the track.
-    fn bar_track(side: f32, content: f32, corner: f32) -> (f32, f32) {
-        let track = side - BAR_INSET * 2.0 - corner;
-        let length = (track * side / content).max(BAR_MIN_LENGTH).min(track);
-        (track, length)
-    }
-
-    /// The room the sideways bar leaves for the vertical one.
-    fn bar_corner(&self) -> f32 {
-        if self.bar.is_hidden() {
-            0.0
-        } else {
-            BAR_WIDTH + BAR_INSET
-        }
-    }
-
-    /// Moves the content so the vertical bar starts at `top`, in the
-    /// points of this view.
-    fn drag_bar(&mut self, top: f32) {
-        let height = self.height();
-        let content = self.content.content_size.height;
-        if content <= height {
-            return;
-        }
-        let (track, length) = Self::bar_track(height, content, 0.0);
-        let travel = track - length;
-        if travel <= 0.0 {
-            return;
-        }
-
-        let target = -(top - BAR_INSET) / travel * (content - height);
-        let current = self.content.__base_view().__content_offset;
-        self.inertia = 0.0;
-        self.on_scroll(target - current);
-    }
-
-    /// The same for the sideways bar, which starts at `left`.
-    fn drag_bar_x(&mut self, left: f32) {
-        let width = self.width();
-        let range = self.range_x();
-        if range <= 0.0 {
-            return;
-        }
-        let (track, length) = Self::bar_track(width, width + range, self.bar_corner());
-        let travel = track - length;
-        if travel <= 0.0 {
-            return;
-        }
-
-        let target = -(left - BAR_INSET) / travel * range;
-        self.inertia_x = 0.0;
-        self.scroll_x(target - self.offset_x);
-    }
-}
-
-#[ui_proc::design_calls]
-impl ScrollView {
-    fn update_bar_x(&mut self) {
-        let width = self.width();
-        let range = self.range_x();
-
-        if range <= 0.0 || width <= 0.0 {
-            self.bar_x.set_hidden(true);
-            return;
-        }
-
-        // Stops short of the vertical bar, so the two never cross in the
-        // corner.
-        let (track, length) = Self::bar_track(width, width + range, self.bar_corner());
-        let x = BAR_INSET + (track - length) * -self.offset_x / range;
-
-        self.bar_x.set_hidden(false);
-        self.bar_x
-            .set_frame((x, self.height() - BAR_WIDTH - BAR_INSET, length, BAR_WIDTH));
     }
 }
 
