@@ -275,7 +275,19 @@ impl ViewTest for CodeHighlighterLines {
         ensure!(dark == carried, "the theme switch changed the runs");
         check_colors(CHECK_2)?;
 
+        let runs = from_main(move || {
+            let code = "fn view_frame(self: View, w: F32, h: F32) -> Rect";
+            view.markdown.set_text(&format!("```hilen\n{code}\n```"));
+            view.markdown.height_for_width(WIDTH);
+            view.markdown
+                .subviews()
+                .iter()
+                .filter_map(|child| child.downcast_view::<Label>())
+                .find(|label| label.text().trim() == code)
+                .map(|label| label.color_runs_len())
+        });
         from_main(|| Theme::set_mode(ThemeMode::System));
+        ensure!(runs == Some(9), "Hilen signature color runs: {runs:?}");
         Ok(())
     }
 }

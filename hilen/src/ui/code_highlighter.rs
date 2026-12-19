@@ -8,6 +8,7 @@ use syntect::{
 
 use crate::ui::{CodeScope, MarkdownStyle, UIColor};
 
+mod hilen;
 mod math;
 
 /// What a piece of code is, the style has a color per kind.
@@ -19,6 +20,7 @@ pub(crate) enum Token {
     Constant,
     Keyword,
     Function,
+    Parameter,
     Type,
     /// A line a diff adds.
     Inserted,
@@ -160,6 +162,7 @@ enum Language {
     Syntect(Syntect),
     /// Math, which the engine reads itself, see `math`.
     Math,
+    Hilen,
 }
 
 /// A language of the syntect set, and where its parse stands after the
@@ -200,7 +203,9 @@ impl CodeHighlighter {
 
     /// `for_language` in the colors of `style`, on any thread.
     fn for_language_styled(language: &str, style: &MarkdownStyle) -> Option<Self> {
-        let language = if language.eq_ignore_ascii_case(math::NAME) {
+        let language = if language.eq_ignore_ascii_case("hilen") || language.eq_ignore_ascii_case("hl") {
+            Language::Hilen
+        } else if language.eq_ignore_ascii_case(math::NAME) {
             Language::Math
         } else {
             Language::Syntect(Syntect::new(syntaxes().find_syntax_by_token(language)?))
@@ -243,6 +248,7 @@ impl CodeHighlighter {
     fn parse(&mut self, code: &str) -> Parsed {
         match &mut self.language {
             Language::Syntect(syntect) => syntect.parse(code),
+            Language::Hilen => hilen::parse(code),
             Language::Math => math::parse(code),
         }
     }
@@ -390,6 +396,35 @@ mod tests {
             .into_iter()
             .map(|(range, token)| (&code[range], token))
             .collect()
+    }
+
+    #[test]
+    fn hilen_hover_signatures() {
+        let mut hilen = for_language("hilen").unwrap();
+        assert_eq!(
+            kinds(&mut hilen, "fn view_frame(self: View, w: F32, h: F32) -> Rect"),
+            [
+                ("fn", Token::Keyword),
+                ("view_frame", Token::Function),
+                ("self", Token::Parameter),
+                ("View", Token::Type),
+                ("w", Token::Parameter),
+                ("F32", Token::Type),
+                ("h", Token::Parameter),
+                ("F32", Token::Type),
+                ("Rect", Token::Type),
+            ]
+        );
+        let mut short = for_language("hl").unwrap();
+        assert_eq!(
+            kinds(&mut short, "name: Text = \"ą//\" // fn"),
+            [
+                ("name", Token::Parameter),
+                ("Text", Token::Type),
+                ("\"ą//\"", Token::String),
+                ("// fn", Token::Comment),
+            ]
+        );
     }
 
     #[test]

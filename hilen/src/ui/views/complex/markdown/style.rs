@@ -69,6 +69,7 @@ pub struct MarkdownStyle {
     /// Numbers and other constants.
     pub number:            UIColor,
     pub keyword:           UIColor,
+    pub parameter:         UIColor,
     pub function:          UIColor,
     /// The name of a type.
     pub type_name:         UIColor,
@@ -192,6 +193,7 @@ impl MarkdownStyle {
         string:            dynamic("#2e7d32", "#98c379"),
         number:            dynamic("#b45309", "#d19a66"),
         keyword:           dynamic("#8250df", "#c678dd"),
+        parameter:         dynamic("#8c4a2f", "#c9917a"),
         function:          dynamic("#0969da", "#61afef"),
         type_name:         dynamic("#0e7490", "#56b6c2"),
         inserted:          dynamic("#16a34a", "#22c55e"),
@@ -250,6 +252,7 @@ impl MarkdownStyle {
             Token::String => self.string,
             Token::Number | Token::Constant => self.number,
             Token::Keyword => self.keyword,
+            Token::Parameter => self.parameter,
             Token::Function => self.function,
             Token::Type => self.type_name,
             Token::Inserted => self.inserted,

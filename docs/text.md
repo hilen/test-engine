@@ -413,6 +413,8 @@ in `hilen/src/ui/views/complex/markdown`.
   `two-face`, the set the `bat` tool ships, with the pure Rust regex engine so it
   builds for a browser too. Each piece gets 1 of 9 kinds by the first scope prefix
   that fits, and `MarkdownStyle` has a color per kind, so the code follows the theme.
+  Markdown blocks tagged `hilen` or `hl` use the Hilen highlighter. It colors
+  function names, parameters, types, keywords, constants, strings and comments.
   A language nobody knows gets no color. Math, the language of the `math` compiler,
   is not in that set. The engine reads it itself, in `ui/code_highlighter/math.rs`: a
   file that ends in `.math` and a block named `math` go there before the set is asked.
