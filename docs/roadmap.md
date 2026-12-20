@@ -1094,7 +1094,8 @@ Its compose box takes a screenshot from the clipboard and sends it with a prompt
 
 - Current: proven on macOS with a real screenshot in banda, and by unit tests and the
   UI test `Text field image paste` on the store of the process. Windows and Linux use
-  the same `arboard` code and were not run, Linux only under X11. iOS reads
+  the same `arboard` code and were not run for a picture. On Linux a text paste runs
+  in banda on KDE Plasma under Wayland. iOS reads
   `UIPasteboard.image`, it compiles and never ran, and a paste there does not fire
   the event, the system text field pastes by itself. Android and the browser answer
   none.

@@ -29,6 +29,30 @@ through the `arboard` crate, iOS through `UIPasteboard`, Android through the
   pixels. `ClipboardImage::from_rgba(rgba, width, height)` makes one from RGBA pixels.
   The bytes go as they are into a file, an upload or `Image::load`.
 
+## Linux
+
+Under Wayland, `arboard` reads and writes the Wayland clipboard through its
+`wayland-data-control` feature, with the `ext-data-control` protocol or the older
+`wlr-data-control` one. With no `WAYLAND_DISPLAY`, or with a compositor that offers
+neither protocol, it falls back to X11. Without the feature a paste on KDE Plasma finds
+nothing, the X11 clipboard of Xwayland is empty for an app with a Wayland window.
+
+`get_text` reads the Wayland clipboard itself in `clipboard/wayland.rs`, through
+`wl-clipboard-rs`, and asks only for a plain text type like `text/plain;charset=utf-8`
+or `UTF8_STRING`. `arboard` takes any `text/` type there, and a picture copied in a
+browser comes with `text/html` and no plain text, which `arboard` pastes as an `<img>` tag. A
+clipboard with no plain text type has no text, and the paste goes on to `get_image`.
+
+The Wayland connection loads `libwayland-client` at run time, the `wayland-dlopen`
+feature of winit. A process that cannot find it, like one with `LD_LIBRARY_PATH` unset
+on NixOS, falls back to X11 too.
+
+The test `a_wayland_session_pastes_the_plain_text_wl_paste_reads` in `clipboard/wayland.rs`
+reads the clipboard of the session and compares it with what `wl-paste` reads. With no
+plain text it checks that `get_text` fails and that a png comes back from `get_image`.
+It only reads, and it returns at once with no Wayland, no `wl-paste` or an empty
+clipboard.
+
 ## A picture
 
 A desktop clipboard holds a picture as raw pixels. `arboard` gives them as RGBA, its
@@ -36,8 +60,7 @@ A desktop clipboard holds a picture as raw pixels. `arboard` gives them as RGBA,
 crate. What each platform does:
 
 - macOS, Windows and Linux: the picture a screenshot or a copy in an image editor or a
-  browser left. On Linux only under X11 or XWayland, the workspace does not turn on the
-  `wayland-data-control` feature of `arboard`.
+  browser left. On Wayland the png of a picture copied in a Firefox based browser is read.
 - iOS: `UIPasteboard.image` as the png file the system makes of it. The size is read
   from the header of that file. iOS can ask the user to allow the paste. This path
   compiles, it was not run on a device or a simulator yet.

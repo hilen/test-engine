@@ -66,7 +66,9 @@ aes-gcm = { version = "0.11", default-features = false, features = ["aes", "allo
 android_logger = "0.15"
 anyhow = "1.0"
 arbitrary = { version = "1.4", features = ["derive"] }
-arboard = "3.6"
+# The Wayland clipboard when the session has one. On KDE Plasma the X11
+# clipboard is empty for an app with a Wayland window, so a paste finds nothing.
+arboard = { version = "3.6", features = ["wayland-data-control"] }
 atomic_float = "1.1"
 axum = { version = "0.8", features = ["ws"] }
 base64 = "0.23"
@@ -368,6 +370,7 @@ wgpu_text = { package = "hilen-wgpu-text", git = "https://github.com/VladasZ/wgp
 # The full version: an app that pins hilen by rev keeps the fork version of
 # its own lock file while it still fits, and an older fork has no tvOS remote.
 winit = { package = "hilen-winit", version = "0.30.20", features = ["serde"] }
+wl-clipboard-rs = "0.9.5"
 x25519-dalek = { version = "3.0", features = ["static_secrets"] }
 xcap = { version = "0.9", default-features = false }
 # 5 and not the newest, ksni of the tray brings 5, so the engine builds 1

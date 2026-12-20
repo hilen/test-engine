@@ -13,6 +13,8 @@ mod image;
 mod ios;
 #[cfg(macos)]
 mod macos;
+#[cfg(linux)]
+mod wayland;
 
 use std::time::Duration;
 #[cfg(desktop)]
@@ -105,6 +107,10 @@ impl Clipboard {
             if in_process() {
                 return HEADLESS_CLIPBOARD.lock().get();
             }
+            #[cfg(linux)]
+            if let Some(text) = wayland::get_text() {
+                return text;
+            }
             with_clipboard(|clipboard| Ok(clipboard.get_text()?))
         }
 
@@ -130,7 +136,7 @@ impl Clipboard {
     /// What each platform does:
     ///
     /// - macOS, Windows and Linux: the picture a screenshot or a copy in an
-    ///   image editor or a browser left. On Linux only under X11 or `XWayland`.
+    ///   image editor or a browser left.
     /// - iOS: the picture of the pasteboard, as the png file the system makes
     ///   of it. iOS can ask the user to allow the paste.
     /// - Android: always `None`. A picture is there a link to the app that

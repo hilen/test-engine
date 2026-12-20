@@ -456,6 +456,7 @@ sherpa-onnx = { workspace = true, optional = true }
 ksni = { workspace = true, optional = true }
 libc = { workspace = true }
 linuxvideo = { workspace = true, optional = true }
+wl-clipboard-rs = { workspace = true }
 zbus = { workspace = true, optional = true }
 
 # tvOS has no camera and no biometric check, those modules answer with an
