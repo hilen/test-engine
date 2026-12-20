@@ -85,4 +85,6 @@ mod tooltip_hidden;
 #[cfg(any(desktop, wasm))]
 mod tooltip_hover;
 mod tooltip_long_press;
+#[cfg(any(desktop, wasm))]
+mod tooltip_theme;
 mod view_select;

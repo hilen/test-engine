@@ -13,8 +13,8 @@ use crate::{
     window::slots::{self, WindowLock},
 };
 
-const BACKGROUND: DynamicColor = DynamicColor::new(Color::rgb(0.2, 0.2, 0.22), Color::rgb(0.85, 0.85, 0.87));
-const TEXT: DynamicColor = DynamicColor::new(WHITE, BLACK);
+const BACKGROUND: DynamicColor = DynamicColor::new(Color::rgb(0.85, 0.85, 0.87), Color::rgb(0.2, 0.2, 0.22));
+const TEXT: DynamicColor = DynamicColor::new(BLACK, WHITE);
 
 const TEXT_SIZE: f32 = 13.0;
 const HEIGHT: f32 = 24.0;
