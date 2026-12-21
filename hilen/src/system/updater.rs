@@ -103,16 +103,21 @@ impl Updater {
         }
     }
 
-    /// Spawns the freshly installed binary and closes this one.
+    /// Starts the freshly installed binary and closes this one. A failed
+    /// start keeps this one open.
     pub fn relaunch() -> Result<()> {
         #[cfg(desktop)]
         {
             use crate::{AppRunner, deps::hreads::on_main};
 
-            let mut command = hilen_updater::new_binary_command()?;
+            let command = hilen_updater::new_binary_command()?;
             #[cfg(all(linux, feature = "tray"))]
-            crate::tray::drop_child_mark(&mut command);
-            command.spawn()?;
+            let command = {
+                let mut command = command;
+                crate::tray::drop_child_mark(&mut command);
+                command
+            };
+            hilen_updater::start_new_binary_with(command)?;
 
             on_main(AppRunner::stop);
 

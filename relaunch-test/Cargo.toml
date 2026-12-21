@@ -1,0 +1,24 @@
+[package]
+edition.workspace = true
+name = "relaunch-test"
+version.workspace = true
+
+[features]
+# The update that the first build installs. The run builds the app a second
+# time with it.
+update = []
+
+# The test needs LaunchServices, so it builds only on a Mac.
+[target.'cfg(target_os = "macos")'.dependencies]
+anyhow        = { workspace = true }
+axum          = { workspace = true }
+ed25519-dalek = { workspace = true }
+hex           = { workspace = true }
+hilen         = { workspace = true }
+log           = { workspace = true }
+serde_json    = { workspace = true }
+sha2          = { workspace = true }
+tokio         = { workspace = true }
+
+[lints]
+workspace = true

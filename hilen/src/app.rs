@@ -18,7 +18,7 @@ pub type PinnedFuture<T> = Pin<Box<dyn Future<Output = anyhow::Result<T>> + Send
 /// The crates of the engine that log at debug level. Every other crate is
 /// held to warnings, with the `log_targets` of the app let through too.
 #[cfg(feature = "gpu")]
-const ENGINE_LOG_TARGETS: &[&str] = &["hilen", "inspector", "netrun"];
+const ENGINE_LOG_TARGETS: &[&str] = &["hilen", "hilen_updater", "inspector", "netrun"];
 
 /// True when a log line of `target` comes through at debug level: the crate
 /// is one of the engine or of the app, or a module of one. `hilen_server`
@@ -372,6 +372,7 @@ mod tests {
         assert!(is_debug_target("hilen", &[]));
         assert!(is_debug_target("hilen::image", &[]));
         assert!(is_debug_target("flixen::net", &["flixen"]));
+        assert!(is_debug_target("hilen_updater::update", &[]));
         assert!(!is_debug_target("hilen_server", &[]));
         assert!(!is_debug_target("naga::front::wgsl", &["flixen"]));
         assert!(!is_debug_target("wgpu_hal::gles", &[]));

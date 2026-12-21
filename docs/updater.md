@@ -35,8 +35,11 @@ if let Some(info) = check(&source).await? {
 - `relaunch()` starts the new binary at the same path and ends the process
   with exit code 0. `start_new_binary()` only starts it, for a program that
   stops itself in its own way. `new_binary_command()` is the command it
-  spawns, for a caller that changes the environment of the new binary first. A daemon under a service manager can also
-  just exit after `install` and let the manager start the new file.
+  starts, for a caller that changes the environment of the new binary first,
+  and `start_new_binary_with(command)` starts such a command. Inside a Mac app
+  bundle the command is `open -n` of the bundle, see "The relaunch on a Mac".
+  A daemon under a service manager can also just exit after `install` and let
+  the manager start the new file.
 - `platform_key()` returns the manifest key of this binary.
 - The crate has its own reqwest client with the same TLS setup as the
   engine, rustls on the ring provider. It installs that provider as the
@@ -136,16 +139,66 @@ on the first read is cut off too. The code is `program` in
 - `Updater::install_with_progress(info, |done, total| ..)` is the same with
   the download reported as bytes so far and the Content-Length, `None`
   when the server sent no length. `install` is this with a no-op callback.
-- `Updater::relaunch()` spawns the new binary at the same path through
-  `new_binary_command` and stops this one through `AppRunner`. On Linux a
-  tray app drops the mark of the GNOME extension from that command, see the
-  GNOME section of [tray.md](tray.md).
+- `Updater::relaunch()` starts the new binary through `new_binary_command`
+  and `start_new_binary_with`, then stops this one through `AppRunner`. A
+  start that fails keeps this one open, and `UpdateState` shows the error. On
+  Linux a tray app drops the mark of the GNOME extension from that command,
+  see the GNOME section of [tray.md](tray.md).
 
 All of them run on tokio, a binary with no window calls them from its own
 runtime. `UpdateState` wraps them with `spawn` and `on_main`, so
 an app normally never calls them. An app that does wires them like any other
 fetch. The progress callback runs on the download task, post to main before
-touching a view.
+touching a view. The log lines of `hilen_updater` reach the log file of an
+app at debug, like the lines of the engine.
+
+## The relaunch on a Mac
+
+macOS holds the app that spawned a process responsible for it and for every
+process that one starts. A plain spawn of the new copy keeps the old copy
+responsible after it exits. Local Network privacy then drops the traffic of
+the new copy and of each program it starts, with no question to the user and
+no entry in System Settings. So inside an app bundle `new_binary_command` is
+`/usr/bin/open -n <bundle>`, and LaunchServices starts the new copy as its
+own app, the same as a double click.
+
+- `-n` is needed. A plain `open` starts nothing while the old copy runs.
+- `open` gives the app its own env, and LaunchServices writes that env into
+  the system log. The command has an empty env, so the new copy gets the env
+  of a double click and the env of the old copy stays out of the log. An env
+  var set on the command reaches the new copy and the log.
+- `start_new_binary_with` waits for `open`, about 90 ms, and returns its
+  error, so a start that fails keeps the old copy running.
+- The bundle is `NSBundle.mainBundle` when the running file is its main
+  executable. A bare binary and a helper next to the main executable keep the
+  plain spawn. A program started from a terminal or over ssh reaches the local
+  network anyway, macOS allows it to every such program and its children.
+
+`relaunch-test` proves it on a Mac with a desktop session. A run over ssh, like
+a far job, proves nothing, see the last point above. Build the app twice, the
+second time with the `update` feature, and run the first build with the path of
+the second. On a Mac with no build tools the 2 builds run through far and come
+back with `far get`.
+
+```sh
+cargo build -p relaunch-test
+cp target/debug/relaunch-test target/debug/relaunch-test-first
+cargo build -p relaunch-test --features update
+target/debug/relaunch-test-first target/debug/relaunch-test
+target/debug/relaunch-test-first target/debug/relaunch-test --control
+```
+
+The first build puts itself into a bundle in the temp folder, signs the bundle
+and the update ad hoc, serves a manifest on localhost and opens the bundle. The
+bundle runs a headless app that installs the update through `UpdateState`. The
+update connects to `RELAUNCH_TEST_TARGET`, `192.168.0.1:80` by default, and
+starts a child that does the same. The run passes when runningboard tracks the
+update as `app<application.vladas.test-engine.relaunch-test...>`, both reach
+the target, the child reads the update as its responsible process and no
+`local network blocked notification` names the first copy. `--control` starts
+the update with a plain spawn and passes when the bug shows. Local Network
+privacy knows an ad hoc build by its binary UUID, so it asks once for each new
+build, and the run waits 2 minutes for the answer.
 
 ## What the swap means for packaging
 

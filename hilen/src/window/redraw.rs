@@ -109,6 +109,7 @@ pub(crate) enum Pacer {
     /// For Wayland. winit holds a redraw there until the compositor asks for
     /// the next frame, so a polling loop spins between 2 frames, which took a
     /// whole core of an M1 Pro under Aurora.
+    #[cfg(any(linux, test))]
     Compositor,
 }
 
@@ -271,7 +272,9 @@ pub(crate) fn frame_pacing(
     if continuous {
         return Some(match pacer {
             Pacer::Poll => ControlFlow::Poll,
-            Pacer::FrameWake | Pacer::Compositor => ControlFlow::Wait,
+            Pacer::FrameWake => ControlFlow::Wait,
+            #[cfg(any(linux, test))]
+            Pacer::Compositor => ControlFlow::Wait,
         });
     }
     pending.then_some(ControlFlow::Wait)

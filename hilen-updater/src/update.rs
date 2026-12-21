@@ -12,12 +12,17 @@ use self_replace::self_replace;
 use serde_json::from_str;
 use tokio::fs::{remove_file, write};
 
+#[cfg(target_os = "macos")]
+use crate::platform::app_bundle;
 use crate::{
     UpdateArtifact, UpdateInfo, UpdateManifest, UpdateSource,
     net::{download_with_progress, get_text},
     platform::{dir_writable, platform_key, replace_keeping_permissions, swap_target},
     verify::{newer, verify_artifact},
 };
+
+#[cfg(target_os = "macos")]
+const OPEN: &str = "/usr/bin/open";
 
 /// Fetches the manifest of `source`. `Ok(Some)` only when its version is
 /// newer by semver, it has an entry for this platform, and the directory of
@@ -100,14 +105,48 @@ pub async fn install_with_progress(
 /// process running. An app with its own shutdown, like a `hilen` app, calls
 /// this and then stops itself.
 pub fn start_new_binary() -> Result<()> {
-    new_binary_command()?.spawn()?;
-    Ok(())
+    start_new_binary_with(new_binary_command()?)
 }
 
 /// The command of `start_new_binary`, for a caller that changes the env of
-/// the new binary before the spawn.
+/// the new binary before the start. Inside a Mac app bundle it is `open -n`
+/// of the bundle. macOS ties a spawned child to the app that spawned it, and
+/// once this copy exits, Local Network privacy drops the traffic of the new
+/// copy and of every program it starts. `LaunchServices` starts the new copy as
+/// its own app, the same as a double click. `open` hands the env of the
+/// command to the app, and the system log keeps it.
 pub fn new_binary_command() -> Result<Command> {
-    Ok(Command::new(swap_target()?))
+    let program = swap_target()?;
+    #[cfg(target_os = "macos")]
+    if let Some(bundle) = app_bundle(&program) {
+        let mut command = Command::new(OPEN);
+        // Without -n LaunchServices starts nothing while this copy runs. With
+        // no env the new copy gets the one of a double click.
+        command.env_clear().arg("-n").arg(bundle);
+        return Ok(command);
+    }
+    Ok(Command::new(program))
+}
+
+/// Starts a command of `new_binary_command`. `open` ends once `LaunchServices`
+/// has started the app, so it is waited for, and a failed start leaves this
+/// copy running.
+pub fn start_new_binary_with(mut command: Command) -> Result<()> {
+    info!("starting the new binary: {command:?}");
+    #[cfg(target_os = "macos")]
+    if command.get_program() == OPEN {
+        let output = command.output()?;
+        if !output.status.success() {
+            bail!(
+                "{command:?} failed with {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        return Ok(());
+    }
+    command.spawn()?;
+    Ok(())
 }
 
 /// Starts the freshly installed binary and ends this process at once.

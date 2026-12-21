@@ -21,6 +21,7 @@ members = [
   "hot-test",
   "inspector",
   "level-test",
+  "relaunch-test",
   "render-test",
   "scene-test",
   "scene-test-suite",

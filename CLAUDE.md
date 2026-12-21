@@ -44,7 +44,8 @@ folder in git.
 `hilen-updater` is the self update with no UI dependency, the check, the signed
 download, the swap and the relaunch. `hilen` builds `system::Updater` on it and
 re-exports it as `hilen::updater`, and a binary with no window uses it directly,
-see [docs/updater.md](docs/updater.md).
+see [docs/updater.md](docs/updater.md). `relaunch-test` is the test of the relaunch
+of a Mac app bundle, run by hand on a Mac with a desktop session.
 
 `hilen-log` is the log file of a process with no window, `tracing_init::init(name)`,
 used by `hilen-server` and by a background service.

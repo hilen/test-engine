@@ -2,6 +2,8 @@
 
 #[cfg(target_os = "linux")]
 use std::env::var_os;
+#[cfg(any(target_os = "macos", test))]
+use std::fs::canonicalize;
 use std::{
     env::{
         consts::{ARCH, OS},
@@ -15,6 +17,8 @@ use std::{
 
 use anyhow::Result;
 use log::warn;
+#[cfg(target_os = "macos")]
+use objc2_foundation::NSBundle;
 
 /// The text Linux puts after the path of a running program whose file was
 /// replaced.
@@ -74,6 +78,35 @@ fn program() -> Result<PathBuf> {
     Ok(PROGRAM.get_or_init(|| path).clone())
 }
 
+/// The `.app` bundle whose main executable is `program`. `None` for a bare
+/// binary and for a helper next to the main executable, which `open` of the
+/// bundle would not start.
+#[cfg(target_os = "macos")]
+pub(crate) fn app_bundle(program: &Path) -> Option<PathBuf> {
+    let main = NSBundle::mainBundle();
+    let executable = PathBuf::from(main.executablePath()?.to_string());
+    bundle_of(program, PathBuf::from(main.bundlePath().to_string()), &executable)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn bundle_of(program: &Path, bundle: PathBuf, executable: &Path) -> Option<PathBuf> {
+    let app = bundle
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("app"));
+    (app && same_file(program, executable)).then_some(bundle)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (canonicalize(a), canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        (Err(err), _) | (_, Err(err)) => {
+            warn!("Failed to compare {} with {}: {err}", a.display(), b.display());
+            false
+        }
+    }
+}
+
 /// The path of a program whose file was replaced before the first read,
 /// where the new file is now.
 #[cfg(any(target_os = "linux", test))]
@@ -123,8 +156,43 @@ mod tests {
     };
 
     use super::{
-        appimage_path, dir_writable, key, platform_key, replace_keeping_permissions, without_deleted_mark,
+        appimage_path, bundle_of, dir_writable, key, platform_key, replace_keeping_permissions,
+        without_deleted_mark,
     };
+
+    #[test]
+    fn only_the_main_executable_of_an_app_has_a_bundle() {
+        let dir = temp_dir().join(format!("hilen-bundle-{}", process::id()));
+        let app = dir.join("Blackforge.app");
+        let folder = app.join("Contents").join("MacOS");
+        create_dir_all(&folder).unwrap();
+        let main = folder.join("blackforge");
+        let helper = folder.join("helper");
+        write(&main, b"main").unwrap();
+        write(&helper, b"helper").unwrap();
+        let bare = dir.join("daemon");
+        write(&bare, b"daemon").unwrap();
+
+        assert_eq!(bundle_of(&main, app.clone(), &main), Some(app.clone()));
+        let other_spelling = folder.join("..").join("MacOS").join("blackforge");
+        assert_eq!(bundle_of(&main, app.clone(), &other_spelling), Some(app.clone()));
+        assert_eq!(bundle_of(&helper, app.clone(), &main), None);
+        assert_eq!(bundle_of(&bare, dir.clone(), &bare), None);
+        assert_eq!(bundle_of(&main, app, &folder.join("gone")), None);
+        remove_dir_all(&dir).unwrap();
+    }
+
+    /// A test binary is a bare file in `target`, like a daemon or a dev
+    /// build, and keeps the plain spawn.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_bare_binary_has_no_bundle() {
+        use std::env::current_exe;
+
+        use super::app_bundle;
+
+        assert_eq!(app_bundle(&current_exe().unwrap()), None);
+    }
 
     #[test]
     fn the_deleted_mark_goes_from_the_name_only() {

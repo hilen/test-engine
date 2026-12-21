@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 mod net;
@@ -21,7 +21,10 @@ mod verify;
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 pub use platform::platform_key;
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-pub use update::{check, install, install_with_progress, new_binary_command, relaunch, start_new_binary};
+pub use update::{
+    check, install, install_with_progress, new_binary_command, relaunch, start_new_binary,
+    start_new_binary_with,
+};
 
 /// The download server a `hilen` app updates from unless it names another
 /// address. The manifest of a project is `<host>/<project_name>/updater.json`.
@@ -53,7 +56,7 @@ impl UpdateSource {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct UpdateManifest {
     pub version:   String,
     #[serde(default)]
@@ -61,7 +64,7 @@ pub struct UpdateManifest {
     pub platforms: BTreeMap<String, UpdateArtifact>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct UpdateArtifact {
     pub url:    String,
     pub size:   u64,
