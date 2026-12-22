@@ -50,7 +50,7 @@ spawn(async { Push::request().await });
 ## How it works on iOS
 
 - The token comes to the delegate of the app, which the engine sets in
-  `hilen/src/system/ios_delegate.rs`, the same delegate that takes the links.
+  `hilen/src/system/ios_delegate.rs`.
   Its 2 push methods are only there with the feature, so an app with no push
   carries no call to register for it.
 - The tap comes to `HilenPushDelegate`, the delegate of

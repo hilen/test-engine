@@ -37,6 +37,14 @@ static NSString* const kStartingFile = @"starting";
 @interface HilenLoader : UIResponder <UIApplicationDelegate>
 @end
 
+// iOS 27 ends an app that names no scene delegate. The library puts its window
+// into the scene by itself.
+@interface HilenLoaderScene : UIResponder <UIWindowSceneDelegate>
+@end
+
+@implementation HilenLoaderScene
+@end
+
 @implementation HilenLoader {
     NSString* _dir;
     NSString* _name;

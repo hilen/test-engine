@@ -67,7 +67,8 @@ library is `target/<target>/release/lib<app>.dylib`.
 ## The parts
 
 - The loader, `hilen/native/ios/hot_loader.m` and `hot_loader.plist`. It owns
-  `UIApplicationMain` and has no window and no event code. `HILEN_HOT_DIR` names
+  `UIApplicationMain` and has no window and no event code. Its scene delegate is
+  empty, iOS 27 ends an app that names none. `HILEN_HOT_DIR` names
   a folder with the libraries and a file `current`. Its first line is the name
   of the library to run. A second line, when it is there, is the repo of that
   app, the loader sets it as `HILEN_HOT_ROOT` and the engine takes the `assets`

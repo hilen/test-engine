@@ -54,16 +54,16 @@ Every lane's full output is kept in `target/ui-test/<lane>.log` and each failure
 in `target/ui-test/failures/<lane>/<test>.txt`, listed at the end of the report, so a
 failed run is read back from disk, never run again to find out what broke. The dir is
 wiped at the start of every `make ui`.
-The simulator lane is `build/ios/sim-test.py`, an iPhone 8 on iOS 16.4, the oldest device
-this toolchain can boot. `make ui-ios` runs only that lane. It needs the base iOS platform
-and the iOS 16.4 simulator runtime installed through `xcodebuild -downloadPlatform iOS`, else
-the storyboard build fails and the whole lane reports `0 passed 0 failed`. See [ios.md](ios.md).
-The app is a native arm64 simulator build, `aarch64-apple-ios-sim` for iOS 14, so a Mac
+The simulator lane is `build/ios/sim-test.py`, an iPhone SE of the 3rd generation on iOS
+27.3. `make ui-ios` runs only that lane. It needs Xcode 27.3 and its iOS simulator, which
+`xcodebuild -downloadPlatform iOS` installs, else the whole lane reports `0 passed 0
+failed`. See [ios.md](ios.md).
+The app is a native arm64 simulator build, `aarch64-apple-ios-sim` for iOS 15, so a Mac
 with Apple silicon runs it with no Rosetta. The project of `hilen-mobile` leaves arm64 out
 of a simulator build for its universal lib, the lane lifts that on its xcodebuild line.
 The device of a far job or a CI runner is deleted after the run, so the lane first copies
-the failure pictures of the app to `target/ios/failures/`. The CI job runs on a macOS
-runner of GitHub, downloads the iOS 16.4 runtime from Apple, which needs no Apple ID,
+the failure pictures of the app to `target/ios/failures/`. The CI job runs on the
+`xcode-27` runner of GitHub, downloads the iOS 27.3 simulator, which needs no Apple ID,
 and uploads those pictures, the helper log and its xcresult when it fails. It sets
 `HILEN_IOS_NO_DESKTOP`, which runs the lane with no Simulator app like a far job, since
 the runner of the helper hung for 480 s on the desktop path there.

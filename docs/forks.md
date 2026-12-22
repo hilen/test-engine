@@ -124,17 +124,24 @@ dependency stay in the fork.
 ## winit
 
 Branch `tvos-0.30` at github.com/VladasZ/winit sits on the v0.30.13 tag, the newest
-0.30 release, with 11 commits on top: tvos in the cfg aliases and target sections, the
+0.30 release, with 12 commits on top: tvos in the cfg aliases and target sections, the
 5 view controller selectors guarded on tvos, the rename, the feature `ios-attach`, the
 presses of the remote of an Apple TV sent as key events, see [tvos.md](tvos.md),
 `latin_key` of a key event, the Latin letter of the key for a binding on a layout that
-types other letters, see [focus.md](focus.md), the theme of the system on iOS and on
+types other letters, see [focus.md](focus.md), the scenes of iOS, the theme of the system on iOS and on
 Linux, an unload of a web page that never panics, and a window created hidden on
 Wayland that gets no toplevel until it is shown. `latin_key` is in the
 `modifier_supplement` trait on Windows, macOS, X11 and Wayland, fork only so far. On iOS
 `Window::theme` reads `userInterfaceStyle` of the view and the view sends `ThemeChanged`
 from `traitCollectionDidChange:`, so an app follows the light or dark theme of the phone,
-fork only. On X11 and Wayland both read the `color-scheme` that the XDG desktop portal
+fork only. An app with a `UIApplicationSceneManifest` in its `Info.plist` gets its windows
+in the connected scene, `src/platform_impl/ios/scene.rs`. iOS 27 starts no app built with
+its SDK that has no manifest, and with a manifest it shows no window outside a scene. When
+iOS drops the scene of an app in the background, its windows go into the next one that
+connects. `hilen-mobile` writes the manifest only for an app with `hilen-winit` 0.30.21 or
+newer in its lock file. Upstream has the same as
+[rust-windowing/winit#4888](https://github.com/rust-windowing/winit/pull/4888) for 0.31,
+still open. On X11 and Wayland both read the `color-scheme` that the XDG desktop portal
 serves over D-Bus, through `zbus`, fork only. GNOME keeps its light theme as `default`,
 which the portal serves as no preference, so a change to no preference comes as
 `ThemeChanged` with light, `changed_theme` in `common/theme.rs`. On the web `handle_unload` of the event
@@ -149,7 +156,7 @@ creation, also one with no picture, so a hidden main window of a tray app with a
 toplevel is in the window list. A hide of a shown window does nothing, SCTK destroys
 the surface with its toplevel. Redraws of a window shown late wait for its first
 configure, a buffer before it is a protocol error. Fork only, upstream master has the
-same empty `set_visible`. crates.io has it as `hilen-winit` 0.30.20. The root `Cargo.toml` asks for that full
+same empty `set_visible`. crates.io has it as `hilen-winit` 0.30.21. The root `Cargo.toml` asks for that full
 version, not for `0.30`. An app that pins hilen by rev keeps the version of its own
 lock file while it fits the requirement, so with `0.30` an app stayed on a fork with no
 remote presses after a rev bump. Raise the requirement with every new fork version the

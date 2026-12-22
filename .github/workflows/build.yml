@@ -134,34 +134,19 @@ jobs:
 
   ios-ui-tests:
     name: iOS UI Tests
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v5
         with:
           token: ${{secrets.GITHUB_TOKEN}}
           submodules: recursive
 
-      # The Xcode of the work macs. Without the simulator list of the account
-      # the storyboard compiler fails with "iOS 26.2 Platform Not Installed".
-      - name: Select Xcode
+      # The Xcode of m5. The image has it with no simulator of its iOS.
+      - name: Select Xcode and add its simulator
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.3.app
+          sudo xcode-select -s /Applications/Xcode_27.3.app
           sudo xcodebuild -runFirstLaunch
-          xcodebuild -runFirstLaunch -checkForNewerComponents || true
-          ls ~/Library/Developer/Xcode/SDKToSimulatorIndexMapping.plist
-
-      # The lane runs on an iPhone 8, which needs the iOS 16.4 runtime, and no
-      # image of GitHub has it. Apple serves it with no Apple ID, the first
-      # request only gives the download cookie.
-      - name: Add the iOS 16.4 simulator runtime
-        run: |
-          dmg="$RUNNER_TEMP/ios-16.4.dmg"
-          path=/Developer_Tools/iOS_16.4_Simulator_Runtime/iOS_16.4_Simulator_Runtime.dmg
-          curl -sfL -c "$RUNNER_TEMP/apple.jar" -o /dev/null \
-            "https://developerservices2.apple.com/services/download?path=$path"
-          curl -sfL -b "$RUNNER_TEMP/apple.jar" -o "$dmg" "https://download.developer.apple.com$path"
-          xcrun simctl runtime add "$dmg"
-          rm "$dmg"
+          sudo xcodebuild -downloadPlatform iOS
           xcrun simctl runtime list
 
       - name: Setup uv

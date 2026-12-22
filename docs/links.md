@@ -38,11 +38,11 @@ scheme = "shopping"
 
 ## Each platform
 
-- iOS: winit starts the app with no delegate, so the engine sets its own when the
-  launch finishes. It takes universal links, `continueUserActivity`, and scheme
-  links, `openURL`. The link of a cold start comes from the launch options, a
-  second copy of it is dropped. `hilen-mobile` writes the `applinks:` entitlement
-  and the url scheme into the project.
+- iOS: the links come to `HilenSceneDelegate` in `hilen/src/system/ios_delegate.rs`,
+  the delegate of the app's scene. It takes universal links, `scene:continueUserActivity:`,
+  and scheme links, `scene:openURLContexts:`. The link of a cold start is in the options
+  of the scene connect. `hilen-mobile` names the delegate in the scene manifest and writes
+  the `applinks:` entitlement and the url scheme into the project.
 - Android: `hilen-mobile` writes a verified intent filter for the domains, 1 for
   the scheme, and `singleTask` on the activity. The activity hands a new intent
   on. The engine reads the intent when the app resumes or gets the focus, then
