@@ -20,6 +20,16 @@ module ask no window, `AppHandler::main_window_up`.
 - `Window::is_maximized` and `Window::on_maximized` follow every resize, also a
   maximize by the system.
 
+## System title bar on Linux
+
+On Wayland, the main window waits for the redraw event after a resize. This lets
+winit prepare the title bar before the app presents the matching content.
+An explicit `:dark` or `:light` variant in `GTK_THEME` sets the main window theme.
+Otherwise the desktop preference applies.
+
+The log distinguishes a main window close request, an app request to close and
+an exit triggered by Escape.
+
 ## Window buttons
 
 `WindowButtons` in `ui/views/complex/window_buttons/` is minimize, maximize and close

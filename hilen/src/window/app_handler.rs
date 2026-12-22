@@ -2,10 +2,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not_wasm)]
 use std::{process::exit, thread::sleep, time::Duration};
 
-use log::{debug, error};
+use log::{debug, error, info};
 use plat::Platform;
 use winit::{
     application::ApplicationHandler,
+    dpi::PhysicalSize,
     event::{DeviceEvent, DeviceId, MouseScrollDelta, TouchPhase, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
     keyboard::{KeyCode, PhysicalKey},
@@ -205,6 +206,7 @@ impl AppHandler {
     fn placement_changed() {}
 
     pub(crate) fn close() {
+        info!("The app asked to close the main window");
         Self::current().close.store(true, Ordering::Relaxed);
         // An idle or covered window draws no frame, and the flag is read
         // where the loop is about to wait, so wake it once more.
@@ -388,7 +390,20 @@ impl AppHandler {
             .mouse_event(winit_keys::element_state(state), winit_keys::mouse_button(button));
     }
 
-    /// An event of the main window.
+    fn resize_main_window(&self, size: PhysicalSize<u32>, immediate: bool) {
+        if self.state.not_ready() {
+            return;
+        }
+        Self::window().record_inner_size(size);
+        sync_fullscreen();
+        crate::window::title_bar::sync_maximized();
+        State::resize();
+        Self::placement_changed();
+        if immediate {
+            Self::window().state.render();
+        }
+    }
+
     fn main_window_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         // Any event other than a redraw can change what is on screen: input,
         // resize, theme, a dropped file. Ask for a frame so the change shows.
@@ -397,7 +412,10 @@ impl AppHandler {
         let request_frame = self.state.ready() && !matches!(event, WindowEvent::RedrawRequested);
 
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                info!("The main window received a close request");
+                event_loop.exit();
+            }
             WindowEvent::CursorMoved { position, .. } => {
                 crate::window::title_bar::pointer_moved(position);
                 self.te_window_events.mouse_moved((position.x, position.y).into());
@@ -433,6 +451,7 @@ impl AppHandler {
                     && !Cursor::captured()
                     && event.physical_key == PhysicalKey::Code(KeyCode::Escape)
                 {
+                    info!("Escape requested app exit");
                     event_loop.exit();
                 }
                 self.te_window_events.key_event(event);
@@ -453,22 +472,12 @@ impl AppHandler {
                 self.te_window_events.theme_changed(theme);
             }
             WindowEvent::Resized(physical_size) => {
-                if self.state.not_ready() {
-                    return;
-                }
-
-                Self::window().record_inner_size(physical_size);
-                sync_fullscreen();
-                crate::window::title_bar::sync_maximized();
-                State::resize();
-                Self::placement_changed();
-
-                // Configuring the surface resizes the backing buffer, which
-                // clears it. Leaving that for the next frame presents an empty
-                // buffer, and a window drag fires resizes far faster than
-                // frames, so the app reads as blank the whole time it is
-                // dragged. Drawing here means nothing empty is ever shown.
-                Self::window().state.render();
+                // Wayland redraws after winit prepares the title bar.
+                #[cfg(linux)]
+                let immediate = crate::window::Pacer::of_loop(event_loop) != crate::window::Pacer::Compositor;
+                #[cfg(not(linux))]
+                let immediate = true;
+                self.resize_main_window(physical_size, immediate);
             }
             WindowEvent::Moved(_position) => {
                 if self.state.not_ready() {
@@ -537,7 +546,20 @@ impl ApplicationHandler<UserEvent> for AppHandler {
                 win_attr = crate::window::title_bar::attributes(win_attr);
                 #[cfg(linux)]
                 {
+                    use std::env::var;
+
+                    use winit::window::Theme;
+
                     win_attr = crate::window::dock_entry::attributes(win_attr);
+                    if let Ok(theme) = var("GTK_THEME")
+                        && let Some((_, variant)) = theme.rsplit_once(':')
+                    {
+                        match variant {
+                            "dark" => win_attr = win_attr.with_theme(Some(Theme::Dark)),
+                            "light" => win_attr = win_attr.with_theme(Some(Theme::Light)),
+                            _ => {}
+                        }
+                    }
                 }
             }
 
