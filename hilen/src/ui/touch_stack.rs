@@ -389,9 +389,9 @@ impl TouchStack {
     /// A text selection claimed the touch: a scroll view that followed it
     /// must let it go, so the finger moves the selection and not the list.
     pub(crate) fn release_scrolls(id: usize) {
-        for scroll in Self::scrolls() {
-            if scroll.is_ok() && scroll.__base_view().__touch_id == id {
-                scroll.__base_view().__touch_id = NO_TOUCH_ID;
+        for mut scroll in Self::scrolls() {
+            if scroll.is_ok() {
+                scroll.__let_go(id);
             }
         }
     }

@@ -5,7 +5,7 @@ use crate::{
         Weak,
         vec::{WeakVec, WeakVecHelper},
     },
-    ui::{Touch, View, ViewData, WeakView, view::ViewSubviews},
+    ui::{NO_TOUCH_ID, Touch, View, ViewData, WeakView, view::ViewSubviews},
 };
 
 pub(crate) trait Scrollable: View {
@@ -13,6 +13,13 @@ pub(crate) trait Scrollable: View {
     /// A wheel or the focus ring moved it.
     #[cfg(any(feature = "gpu", tv))]
     fn __process_wheel_scroll(&mut self, delta: Point);
+
+    /// Another view took the touch, see `TouchStack::release_scrolls`.
+    fn __let_go(&mut self, touch: usize) {
+        if self.__base_view().__touch_id == touch {
+            self.__base_view().__touch_id = NO_TOUCH_ID;
+        }
+    }
 
     /// A finger on it moves it sideways, so it starts no `SideSwipe`.
     fn __moves_sideways(&self) -> bool {

@@ -103,7 +103,12 @@ impl<T: ?Sized + View> ViewSubviews for T {
         super_subs.remove(index)
     }
 
-    default fn remove_all_subviews(&self) {
+    fn remove_all_subviews(&self) {
+        let holder = self.__base_view().added_views_go_to;
+        if holder.is_ok() {
+            holder.remove_all_subviews();
+            return;
+        }
         depth_order::tree_changed();
         DELETED_VIEWS.lock().append(&mut self.__base_view().subviews);
         request_frame();
@@ -116,7 +121,11 @@ impl<T: ?Sized + View> ViewSubviews for T {
         result
     }
 
-    default fn add_subview<V: ?Sized + View + 'static>(&self, view: Own<V>) -> Weak<V> {
+    fn add_subview<V: ?Sized + View + 'static>(&self, view: Own<V>) -> Weak<V> {
+        let holder = self.__base_view().added_views_go_to;
+        if holder.is_ok() {
+            return holder.add_subview(view);
+        }
         self.__add_subview_internal(view, false)
     }
 

@@ -8,6 +8,7 @@ pub mod code_editor;
 pub mod complex;
 pub mod containers;
 mod design;
+mod design_scroll;
 pub mod file_browser;
 pub mod helpers;
 pub mod images;

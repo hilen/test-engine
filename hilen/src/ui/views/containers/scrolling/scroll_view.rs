@@ -9,7 +9,7 @@ use crate::ui::Input;
 use crate::{
     self as hilen,
     deps::{
-        refs::{Own, Weak, weak_from_ref},
+        refs::{Weak, weak_from_ref},
         vents::Event,
     },
     gm::{
@@ -400,6 +400,7 @@ impl Setup for ScrollView {
     }
 
     fn setup(mut self: Weak<Self>) {
+        self.__base_view().added_views_go_to = self.content;
         self.content.__base_view().dont_hide_off_screen = true;
         self.content.place().back();
 
@@ -420,17 +421,14 @@ impl Setup for ScrollView {
     }
 }
 
-impl ViewSubviews for ScrollView {
-    fn remove_all_subviews(&self) {
-        self.content.remove_all_subviews();
-    }
-
-    fn add_subview<V: ?Sized + View + 'static>(&self, view: Own<V>) -> Weak<V> {
-        self.content.add_subview(view)
-    }
-}
-
 impl Scrollable for ScrollView {
+    fn __let_go(&mut self, touch: usize) {
+        if self.__base_view().__touch_id == touch {
+            self.__base_view().__touch_id = NO_TOUCH_ID;
+        }
+        self.bar_grab = self.bar_grab.filter(|grab| grab.touch != touch);
+    }
+
     fn __moves_sideways(&self) -> bool {
         self.range_x() > 0.0
     }

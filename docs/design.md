@@ -47,6 +47,9 @@ which must give back a value, like `set_tooltip_view`, is left out.
   attribute on its impl blocks.
 - `FromValue` and `IntoValue` convert with specialization. A type with no impl answers
   with an error at run time, not at the build.
+- A design adds every view through a `WeakView`, which knows no type but `dyn View`, so an
+  override of `add_subview` in 1 view is never called. A view that keeps the added views in
+  a subview, like `ScrollView` in its content, names it in `ViewBase::added_views_go_to`.
 - A call is looked up by the type of the view, then under `*` for the traits. The layout
   calls that name another view are called by hand in `placer.rs`, since their engine
   methods are generic over the type of that view.
@@ -70,6 +73,7 @@ load and a `screenshot` after it took 0.4 to 1 s on kotik, with no build.
 ## Tests
 
 `Design build` builds a screen from text, taps a button and a switch whose closures
-change it, and checks that an error names its line.
+change it, and checks that an error names its line. `Design scroll` scrolls a design in a
+`MovableView` on a page of an `ImageViewer`, the way Banda shows one.
 `cargo test -p hilen --features design --lib ui::design` reads the subset and the files
 of a design.

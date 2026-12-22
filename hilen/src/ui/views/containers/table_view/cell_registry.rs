@@ -18,9 +18,7 @@ pub struct CellRegistry {
 
 impl CellRegistry {
     pub(crate) fn set_table(&mut self, table: Weak<TableView>) {
-        // The content, not the scroll: only the scroll type itself sends a
-        // new child on to its content.
-        self.parent = table.scroll.content.weak_view();
+        self.parent = table.scroll;
     }
 
     /// For a registry outside a table, like the closed box of a drop down.

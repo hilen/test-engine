@@ -1,4 +1,5 @@
 mod movable_view;
+mod movable_view_fast;
 mod overlay_over_table;
 mod page_view;
 mod scroll_clip_touch;

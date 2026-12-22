@@ -120,6 +120,13 @@ pub struct ViewBase {
     #[educe(Debug(ignore))]
     pub(crate) subviews: Vec<Own<dyn View>>,
 
+    /// The subview that holds the views an app adds to this one, null for
+    /// the view itself. A scroll view names its content. It is a value and
+    /// not an override of `add_subview`, an override is not seen through a
+    /// `WeakView`, whose type is only `dyn View`.
+    #[educe(Debug(ignore))]
+    pub(crate) added_views_go_to: WeakView,
+
     #[educe(Debug(ignore))]
     #[allow(clippy::pub_underscore_fields)]
     pub __touch_id: usize,

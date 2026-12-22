@@ -8,13 +8,10 @@ use ui_proc::view;
 
 use crate::{
     deps::refs::{Weak, weak_from_ref},
-    gm::{
-        color::Color,
-        flat::{Point, Size},
-    },
+    gm::{color::Color, flat::Point},
     ui::{
-        Anchor::Top, DrawingView, DynamicColor, Label, Setup, TextAlignment, UIColor, View, ViewCallbacks,
-        ViewData, ViewFrame, ViewSubviews, ViewTouch, view::depth_order,
+        Anchor::Top, DrawingView, DynamicColor, Label, Setup, TextAlignment, Touch, TouchStack, UIColor,
+        View, ViewCallbacks, ViewData, ViewFrame, ViewSubviews, ViewTouch, view::depth_order,
     },
 };
 
@@ -27,12 +24,21 @@ const CORNER: DynamicColor = DynamicColor::new(Color::hex("#444444"), Color::hex
 /// The smallest size a drag of the corner leaves.
 const SMALLEST: f32 = 100.0;
 
+/// Where the pointer is on the screen, in the points `view` lays out in. The
+/// position in `view` itself does not do for a drag that moves `view`: it is
+/// measured from the last layout, so several moves in 1 frame would each add
+/// the whole way again.
+fn pointer(view: Weak<impl View + ?Sized>, touch: Touch) -> Point {
+    view.__base_view().draw_frame().origin + touch.position
+}
+
 #[view]
 pub struct MovableView<T: View + Default + 'static> {
     pub target_view: Weak<T>,
 
-    began_pos:    Point,
-    began_size:   Size,
+    /// From the pointer to what the drag moves, the origin of the panel or
+    /// its size.
+    grab:         Point,
     corner_color: Option<DynamicColor>,
 
     #[init]
@@ -48,12 +54,11 @@ impl<T: View + Default + 'static> Setup for MovableView<T> {
 
         self.title_label.touch().began.val(move |touch| {
             self.place().clear();
-            self.began_pos = touch.position;
+            self.grab = self.frame().origin - pointer(self.title_label, touch);
         });
 
         self.title_label.touch().moved.val(move |touch| {
-            let new_pos = self.frame().origin + touch.position - self.began_pos;
-            self.set_position(new_pos);
+            self.set_position(pointer(self.title_label, touch) + self.grab);
         });
 
         self.target_view = self.add_view();
@@ -66,13 +71,15 @@ impl<T: View + Default + 'static> Setup for MovableView<T> {
         self.corner_view.size_changed().sub(move || self.paint_corner());
 
         self.corner_view.touch().began.val(move |touch| {
+            // A scroll view under the corner gets the press first, its bar
+            // or its content would take the drag.
+            TouchStack::release_scrolls(touch.id);
             self.place().clear();
-            self.began_pos = touch.position;
-            self.began_size = self.size();
+            self.grab = self.size().into_point() - pointer(self.corner_view, touch);
         });
 
         self.corner_view.touch().moved.val(move |touch| {
-            let new_size = self.size().into_point() + touch.position - self.began_pos;
+            let new_size = pointer(self.corner_view, touch) + self.grab;
             let new_size = new_size.clamp(SMALLEST, SMALLEST).into_size();
             self.set_size(new_size.width, new_size.height);
         });
