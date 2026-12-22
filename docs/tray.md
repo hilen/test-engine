@@ -45,6 +45,10 @@ impl Setup for Root {
   the main thread runs in. That protocol tells only where the click was, so `icon` is
   `None`. `tray/linux.rs` picks one of the 2 and switches when the extension comes or
   goes.
+- A StatusNotifierItem needs a panel that owns `org.kde.StatusNotifierWatcher`. At a
+  login the app can start before the panel, so the item stays on D-Bus with no panel and
+  registers when one comes up, `assume_sni_available` of ksni in `tray/sni.rs`. On a
+  desktop with no such panel it waits for the whole run, and the log says so.
 - Windows gives each icon a hidden window for the messages of the tray. The icon goes up
   again when Explorer starts again, on its `TaskbarCreated` message. A click gives the
   app the foreground, else the panel opens behind the window in front.
@@ -223,7 +227,10 @@ panel, a tap into it, its see-through corner and back, the closes on a second cl
 and on a click into another app, and a click after `set_icon` gave the icon a new
 picture. `Tray panel focus test` checks that a lost focus the
 panel never had leaves it open, and that a focus it had and lost closes it. `save_window_shot` keeps the picture of the panel in a `--shots`
-run. `place.rs` and `surface.rs` have unit tests. A headless run has no system tray, no
+run. `place.rs` and `surface.rs` have unit tests. The one of `sni.rs` starts an icon
+with no panel and a panel after it, on a session bus of its own through
+`dbus-run-session`, so it needs that program and the panel of the user never sees the
+icon. A headless run has no system tray, no
 blur and no Dock, so the icons of a Mac and Windows, the blur, the hidden main window
 there and the watch of the clicks in other apps on a Mac are checked only by running an
 app.
