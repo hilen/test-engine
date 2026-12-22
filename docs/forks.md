@@ -219,7 +219,7 @@ The wasm test needs a clang with the wasm target and `wasm-bindgen-test-runner`,
 no builder has installed, nix gives both on Linux:
 
 ```sh
-far --on linux 'rustup target add wasm32-unknown-unknown >/dev/null 2>&1; nix shell nixpkgs#llvmPackages.clang-unwrapped nixpkgs#llvmPackages.bintools-unwrapped nixpkgs#wasm-bindgen-cli_0_2_130 -c env CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test --target wasm32-unknown-unknown --test wasm'
+far --on linux-x64 'rustup target add wasm32-unknown-unknown >/dev/null 2>&1; nix shell nixpkgs#llvmPackages.clang-unwrapped nixpkgs#llvmPackages.bintools-unwrapped nixpkgs#wasm-bindgen-cli_0_2_130 -c env CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test --target wasm32-unknown-unknown --test wasm'
 ```
 
 Clippy stops on 2 errors in the generated bindings of upstream, `src/generated.rs`.

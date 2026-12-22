@@ -81,7 +81,7 @@ app and the lane adds that prefix itself. `make ui-ios-human` is the watchable s
 see Human mode below.
 
 On the Linux builder `pc` the lane runs as a `far` job with `trunk` from nix and the GLX
-extension of Xvfb off, `far --on linux nix shell nixpkgs#trunk --command xvfb-run -a
+extension of Xvfb off, `far --on linux-x64 nix shell nixpkgs#trunk --command xvfb-run -a
 --server-args="-screen 0 1600x1500x24 -extension GLX" bun build/web/drive.ts --only
 "Name"`. With GLX on, Xvfb loads the EGL driver of the parked NVIDIA card and crashes
 before the browser starts, seen on 2026-11-02.
