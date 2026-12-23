@@ -22,7 +22,7 @@ use kira::{
     },
     track::{TrackBuilder, TrackHandle},
 };
-use log::{error, info};
+use log::error;
 use web_time::Instant;
 
 use crate::{
@@ -30,17 +30,18 @@ use crate::{
     deps::refs::Weak,
     gm::{Clock, flat::Size},
     image::Image,
+    ui::ImageMode,
     video::{
         PlayerEvent, VideoSource, VideoState, VideoStats,
         audio::{AudioDecoder, SPEEDS},
         audio_session::PlaybackSession,
         count_to_f64,
         decoder::{self, Command, Message, Tracks, VideoFrame},
-        nv12::Nv12Target,
         player::{
             faults::Faults,
             fresh::Idle,
             restart::start_decoder,
+            screen::Screen,
             stall::{SeekWatch, SoundReads},
             stand::{STALL, Stand, clock_stands},
         },
@@ -52,7 +53,9 @@ use crate::{
 
 mod faults;
 mod fresh;
+mod present;
 mod restart;
+mod screen;
 mod stall;
 mod stand;
 
@@ -130,7 +133,6 @@ enum Upload {
 
 pub(crate) struct Player {
     source:      VideoSource,
-    key:         String,
     commands:    Sender<Command>,
     messages:    Receiver<Message>,
     info:        Option<Info>,
@@ -141,7 +143,7 @@ pub(crate) struct Player {
     /// Held from the first sound on, so a phone plays it past its silent
     /// switch.
     session:     Option<PlaybackSession>,
-    target:      Option<Nv12Target>,
+    screen:      Screen,
     /// The frames go up to the GPU. A unit test turns it off, it has no
     /// window to take them.
     upload:      Upload,
@@ -184,7 +186,6 @@ impl Player {
 
         Self {
             source,
-            key,
             commands,
             messages,
             info: None,
@@ -192,7 +193,7 @@ impl Player {
             track: None,
             sound: None,
             session: None,
-            target: None,
+            screen: Screen::new(key),
             upload: Upload::Gpu,
             pending: VecDeque::new(),
             generation: 0,
@@ -349,6 +350,12 @@ impl Player {
         self.seek_watch = Some(SeekWatch::new());
     }
 
+    /// The size of the view and how it places a picture, for a blend of 2
+    /// pictures of other shapes.
+    pub(crate) fn set_view(&mut self, size: Size, mode: ImageMode) {
+        self.screen.set_view(size, mode);
+    }
+
     pub(crate) fn set_volume(&mut self, volume: f32) {
         self.volume = volume.clamp(0.0, 1.0);
         if let Some(track) = &mut self.track {
@@ -371,7 +378,7 @@ impl Player {
             rate = count_to_f64(self.counters.presented - count_then) / elapsed;
             self.counters.rate_window = (now, self.counters.presented, rate);
         }
-        let size = self.target.as_ref().map_or(Size::default(), Nv12Target::size);
+        let size = self.screen.size();
         VideoStats {
             decoded:              self.decoded.load(Ordering::Relaxed),
             presented:            self.counters.presented,
@@ -503,70 +510,6 @@ impl Player {
         if let Some(sound) = &mut self.sound {
             sound.pause(Tween::default());
         }
-    }
-
-    fn present(&mut self) -> Option<Weak<Image>> {
-        if self.flow.buffering {
-            return None;
-        }
-        if !self.playing && self.queue.seek_pending && self.pending.is_empty() {
-            let frame = self.queue.scrub.take()?;
-            self.queue.shown_generation = frame.generation;
-            self.queue.shown = true;
-            return (self.upload == Upload::Gpu).then(|| self.show(&frame));
-        }
-        let front = self.pending.front()?.pts;
-        let now = self.position();
-        let interval = self.info.as_ref().map_or(0.0, |info| 1.0 / info.frame_rate);
-        let slack = interval / 2.0;
-        let show = if self.playing {
-            front <= now + slack
-        } else {
-            !self.queue.shown || self.queue.seek_pending
-        };
-        if !show {
-            return None;
-        }
-
-        // Late frames make way for the newest due one, they count as dropped.
-        while self.playing && self.pending.len() > 1 && self.pending[1].pts <= now + slack {
-            self.pending.pop_front();
-            self.counters.dropped += 1;
-        }
-        let frame = self.pending.pop_front()?;
-        let image = (self.upload == Upload::Gpu).then(|| self.show(&frame));
-
-        if !self.queue.shown {
-            info!(
-                "video {}: first frame, {} by {} pixels, decoder {}, {}",
-                self.source.location(),
-                frame.width,
-                frame.height,
-                self.info.as_ref().map_or("unknown", |info| info.decoder.as_str()),
-                if frame.hardware { "hardware" } else { "software" }
-            );
-        }
-        self.counters.hardware = frame.hardware;
-        self.counters.presented += 1;
-        self.queue.shown = true;
-        self.queue.seek_pending = false;
-        self.queue.shown_generation = frame.generation;
-        self.queue.scrub = None;
-        self.flow.due = frame.pts + interval;
-        image
-    }
-
-    /// Uploads the frame and returns the image it lands in.
-    fn show(&mut self, frame: &VideoFrame) -> Weak<Image> {
-        let size = Size::new(frame.width, frame.height);
-        let target = match self.target.take() {
-            Some(target) if target.fits(frame) => target,
-            _ => Nv12Target::new(&self.key, size, frame.ten_bit),
-        };
-        target.show(frame);
-        let image = target.image();
-        self.target = Some(target);
-        image
     }
 
     fn finish(&mut self, events: &mut Vec<PlayerEvent>) {

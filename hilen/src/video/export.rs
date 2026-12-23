@@ -7,6 +7,7 @@
 
 mod canvas;
 mod overlays;
+mod pictures;
 mod writer;
 
 use std::{
@@ -20,7 +21,6 @@ use std::{
 };
 
 use anyhow::{Result, anyhow, bail};
-use ffmpeg_next::frame;
 use log::{error, info, warn};
 use parking_lot::Mutex;
 
@@ -31,8 +31,8 @@ use crate::{
         VideoOverlay, VideoPieces, VideoSource,
         audio::pieces::{PiecesSound, RATE},
         count_to_f64,
-        decoder::pieces::Pieces,
-        export::{canvas::Canvas, overlays::Overlays, writer::Writer},
+        decoder::pieces::{ListPicture, Pieces},
+        export::{overlays::Overlays, pictures::Pictures, writer::Writer},
         source::Interrupt,
     },
 };
@@ -70,7 +70,6 @@ impl VideoExportSettings {
     }
 
     /// The same settings with these overlays drawn over the video.
-    #[must_use]
     pub fn with_overlays(mut self, overlays: impl IntoIterator<Item = VideoOverlay>) -> Self {
         self.overlays = overlays.into_iter().collect();
         self
@@ -238,9 +237,9 @@ fn encode(
         None
     };
     let mut written = 0;
-    let mut writer = Writer::create(path, &settings, first.picture.color(), with_sound)?;
-    let mut canvas = Canvas::new(size);
-    let mut overlays = Overlays::new(&settings.overlays, size, first.picture.color());
+    let mut writer = Writer::create(path, &settings, first.picture.picture.color(), with_sound)?;
+    let mut pictures = Pictures::new(size);
+    let mut overlays = Overlays::new(&settings.overlays, size, first.picture.picture.color());
 
     let frames: u64 = (list.duration() * settings.frame_rate).round().max(1.0).lossy_convert();
     info!(
@@ -255,7 +254,7 @@ fn encode(
     // frame before its own time. With no such room a picture that is due
     // exactly on a frame would land on either side of it by rounding.
     let early = 0.25 / settings.frame_rate;
-    let mut shown: Option<frame::Video> = None;
+    let mut shown: Option<ListPicture> = None;
     for frame in 0..frames {
         if stopped() {
             return Ok(false);
@@ -263,22 +262,19 @@ fn encode(
         let time = count_to_f64(frame) / settings.frame_rate;
         // The newest picture that is due by now. The ones before it are
         // left out, only that one is scaled. The first frame of the file
-        // takes the first picture, due or not.
-        let mut newest = None;
+        // takes the first picture, due or not. The old picture goes before
+        // the next one is read, a hardware decoder has only a few to give.
         while let Some(picture) = &upcoming {
-            let first = shown.is_none() && newest.is_none();
-            if !first && picture.seconds > time + early {
+            if shown.is_some() && picture.seconds > time + early {
                 break;
             }
-            newest = upcoming.take();
+            shown = upcoming.take();
             upcoming = pieces.next_picture()?;
         }
-        if let Some(picture) = newest {
-            shown = Some(canvas.frame(&picture.picture.into_software()?)?);
-        }
-        let Some(image) = &mut shown else {
+        let Some(picture) = &shown else {
             bail!("the list has no picture for its first frame");
         };
+        let image = pictures.frame(picture, time)?;
         if overlays.shows(time) {
             // Drawn on a copy. The picture stays clean for the next frame
             // of the file that shows it, and the encoder may still read
@@ -355,7 +351,7 @@ mod test {
         );
     }
 
-    fn ramp(first: u32, end: u32) -> VideoPiece {
+    pub(super) fn ramp(first: u32, end: u32) -> VideoPiece {
         VideoPiece::new(
             test_fixture("ramp.mp4"),
             f64::from(first) / 30.0,
@@ -364,19 +360,23 @@ mod test {
     }
 
     /// A small file at a bit rate that keeps the grays of the ramp apart.
-    fn settings(width: u32, height: u32, frame_rate: f64) -> VideoExportSettings {
+    pub(super) fn settings(width: u32, height: u32, frame_rate: f64) -> VideoExportSettings {
         VideoExportSettings {
             video_bit_rate: 3_000_000,
             ..VideoExportSettings::new(width, height, frame_rate)
         }
     }
 
-    fn file(name: &str) -> PathBuf {
+    pub(super) fn file(name: &str) -> PathBuf {
         temp_dir().join(format!("hilen-video-export-{name}.mp4"))
     }
 
     /// Writes the pieces and gives the progress that was reported.
-    fn export(name: &str, pieces: impl Into<VideoPieces>, settings: &VideoExportSettings) -> Vec<f32> {
+    pub(super) fn export(
+        name: &str,
+        pieces: impl Into<VideoPieces>,
+        settings: &VideoExportSettings,
+    ) -> Vec<f32> {
         let mut progress = Vec::new();
         let done = write(
             &VideoSource::from_pieces(pieces),
@@ -390,13 +390,13 @@ mod test {
     }
 
     /// The pixel of a picture at a place.
-    fn pixel(picture: &VideoPicture, x: u32, y: u32) -> [u8; 3] {
+    pub(super) fn pixel(picture: &VideoPicture, x: u32, y: u32) -> [u8; 3] {
         let at = usize::try_from(y * picture.width + x).expect("a pixel index fits usize") * 4;
         [picture.rgba[at], picture.rgba[at + 1], picture.rgba[at + 2]]
     }
 
     /// Which frame of the ramp fixture a gray is, see `frames.rs`.
-    fn ramp_index(gray: [u8; 3]) -> i32 {
+    pub(super) fn ramp_index(gray: [u8; 3]) -> i32 {
         assert!(
             gray[0].abs_diff(gray[1]) <= 6 && gray[1].abs_diff(gray[2]) <= 6,
             "the ramp is gray, got {gray:?}"
@@ -407,7 +407,7 @@ mod test {
     /// Checks that a frame of the file shows this frame of the ramp. The
     /// encoder loses a little, a gray may come out 1 frame of the ramp off,
     /// the frames at a cut are more than 20 apart.
-    fn assert_ramp(frames: &mut VideoFrames, frame: u32, rate: f64, expected: i32) {
+    pub(super) fn assert_ramp(frames: &mut VideoFrames, frame: u32, rate: f64, expected: i32) {
         let picture = frames.picture(f64::from(frame) / rate, (0, 0)).expect("the file decodes");
         let middle = pixel(&picture, picture.width / 2, picture.height / 2);
         let index = ramp_index(middle);
@@ -418,7 +418,7 @@ mod test {
     }
 
     /// How many pictures the file holds.
-    fn count_frames(name: &str) -> usize {
+    pub(super) fn count_frames(name: &str) -> usize {
         let stop = Arc::new(AtomicBool::new(false));
         let mut reader = Reader::open(
             &VideoSource::new(file(name).to_string_lossy()),

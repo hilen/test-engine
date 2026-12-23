@@ -36,6 +36,13 @@ pub struct VideoPiece {
     /// the time on each side of the cut. 0 is a hard cut. The picture is
     /// not changed, and the last piece has no cut after it.
     pub crossfade:      f64,
+    /// Seconds the picture of this piece melts into the picture of the next
+    /// one around the cut between them, half the time on each side. This one
+    /// plays on past its end and the next one starts before its start, from
+    /// what their files have there. A file with nothing there shows its last
+    /// or its first picture. The list keeps its length and its sound. 0 is a
+    /// hard cut, and the last piece has no cut after it.
+    pub blend:          f64,
 }
 
 impl VideoPiece {
@@ -48,12 +55,19 @@ impl VideoPiece {
             sound_fade_in: 0.0,
             sound_fade_out: 0.0,
             crossfade: 0.0,
+            blend: 0.0,
         }
+    }
+
+    /// The same piece with its picture blended into the next piece over
+    /// these seconds, see `blend`.
+    pub fn with_blend(mut self, seconds: f64) -> Self {
+        self.blend = seconds.max(0.0);
+        self
     }
 
     /// The same piece with its sound crossfaded into the next piece over
     /// these seconds, see `crossfade`.
-    #[must_use]
     pub fn with_crossfade(mut self, seconds: f64) -> Self {
         self.crossfade = seconds.max(0.0);
         self
@@ -61,7 +75,6 @@ impl VideoPiece {
 
     /// The same piece with its sound faded in at the start and out at the
     /// end, in seconds. A fade longer than half the piece is cut to half.
-    #[must_use]
     pub fn with_sound_fades(mut self, fade_in: f64, fade_out: f64) -> Self {
         let half = self.duration() / 2.0;
         self.sound_fade_in = fade_in.clamp(0.0, half);
@@ -70,7 +83,6 @@ impl VideoPiece {
     }
 
     /// The same piece with its sound multiplied by `gain`.
-    #[must_use]
     pub fn with_gain(mut self, gain: f32) -> Self {
         self.gain = gain;
         self
@@ -80,6 +92,34 @@ impl VideoPiece {
     pub fn duration(&self) -> f64 {
         (self.end - self.start).max(0.0)
     }
+}
+
+/// The time around a cut in which the pictures of 2 pieces are mixed, in
+/// seconds of the list. The preview and the export both take the mix of a
+/// moment from here.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct BlendSpan {
+    pub from: f64,
+    pub to:   f64,
+}
+
+impl BlendSpan {
+    /// How much of the picture at these seconds is the one that comes in, 0
+    /// to 1.
+    pub(crate) fn part(&self, seconds: f64) -> f64 {
+        ((seconds - self.from) / (self.to - self.from)).clamp(0.0, 1.0)
+    }
+}
+
+/// Half the blend of the cut between 2 pieces in seconds, cut to half of
+/// each piece. A piece that goes on in the same file right where the one
+/// before it ended has the same pictures on both sides, so there is nothing
+/// to mix.
+fn blend_half(this: &VideoPiece, next: &VideoPiece) -> f64 {
+    if this.source.same_as(&next.source) && (next.start - this.end).abs() < 1e-6 {
+        return 0.0;
+    }
+    (this.blend / 2.0).min(this.duration() / 2.0).min(next.duration() / 2.0)
 }
 
 /// The pieces of a list and where each starts in the whole.
@@ -151,6 +191,7 @@ impl PieceList {
                 && mine.sound_fade_in.to_bits() == theirs.sound_fade_in.to_bits()
                 && mine.sound_fade_out.to_bits() == theirs.sound_fade_out.to_bits()
                 && mine.crossfade.to_bits() == theirs.crossfade.to_bits()
+                && mine.blend.to_bits() == theirs.blend.to_bits()
         };
         let same_music = match (&self.music, &other.music) {
             (None, None) => true,
@@ -195,6 +236,29 @@ impl PieceList {
         let seconds = seconds.clamp(0.0, self.duration());
         let index = self.starts[1..].iter().position(|end| seconds < *end).unwrap_or(last);
         Some((index, self.pieces[index].start + seconds - self.starts[index]))
+    }
+
+    /// When the pictures of piece `index` and of the piece after it are
+    /// mixed. None for a hard cut and for the last piece.
+    pub(crate) fn blend_after(&self, index: usize) -> Option<BlendSpan> {
+        let half = blend_half(self.pieces.get(index)?, self.pieces.get(index + 1)?);
+        let cut = self.start_of(index + 1);
+        (half > 0.0).then_some(BlendSpan {
+            from: cut - half,
+            to:   cut + half,
+        })
+    }
+
+    /// When the pictures of the piece before `index` and of piece `index`
+    /// are mixed. None for a hard cut and for the first piece.
+    pub(crate) fn blend_before(&self, index: usize) -> Option<BlendSpan> {
+        self.blend_after(index.checked_sub(1)?)
+    }
+
+    /// The seconds of its source piece `index` shows at these seconds of the
+    /// list. In a blend they can lie before its start or past its end.
+    pub(crate) fn place_in(&self, index: usize, seconds: f64) -> f64 {
+        self.pieces[index].start + seconds - self.start_of(index)
     }
 
     /// None until the decode thread has looked at the files. A list with
@@ -244,7 +308,10 @@ impl VideoSource {
 
 #[cfg(test)]
 mod test {
-    use crate::video::{VideoPiece, source::pieces::PieceList};
+    use crate::video::{
+        VideoPiece,
+        source::pieces::{BlendSpan, PieceList},
+    };
 
     fn list() -> PieceList {
         PieceList::new([
@@ -284,6 +351,58 @@ mod test {
         assert!(
             (list.gain(0) - 4.0).abs() < f32::EPSILON,
             "a list that is refused changes nothing"
+        );
+    }
+
+    /// A blend lies half on each side of its cut, is cut to half of the
+    /// shorter piece, and is half and half at the cut. A piece that goes on
+    /// in the same file and the last piece have none.
+    #[test]
+    fn a_blend_lies_half_on_each_side_of_its_cut() {
+        let piece = |file: &str, start: f64, end: f64, blend: f64| {
+            VideoPiece::new(file, start, end).with_blend(blend)
+        };
+        let list = PieceList::new([
+            piece("a.mp4", 1.0, 5.0, 1.0),
+            piece("b.mp4", 0.0, 3.0, 2.0),
+            piece("b.mp4", 3.0, 4.0, 3.0),
+            piece("a.mp4", 0.0, 9.0, 3.0),
+        ]);
+        let near = |span: Option<BlendSpan>, from: f64, to: f64| {
+            let span = span.expect("the cut has a blend");
+            assert!(
+                (span.from - from).abs() < 1e-9 && (span.to - to).abs() < 1e-9,
+                "{span:?}"
+            );
+        };
+        near(list.blend_after(0), 3.5, 4.5);
+        near(list.blend_before(1), 3.5, 4.5);
+        assert_eq!(list.blend_after(1), None);
+        near(list.blend_after(2), 7.5, 8.5);
+        assert_eq!(list.blend_after(3), None);
+        assert_eq!(list.blend_before(0), None);
+        assert!((list.duration() - 17.0).abs() < 1e-9);
+
+        let span = list.blend_after(0).expect("the cut has a blend");
+        for (seconds, part) in [
+            (3.0, 0.0),
+            (3.5, 0.0),
+            (3.75, 0.25),
+            (4.0, 0.5),
+            (4.5, 1.0),
+            (9.0, 1.0),
+        ] {
+            assert!((span.part(seconds) - part).abs() < 1e-9, "at {seconds} s");
+        }
+        // Past the end of the piece before and before the start of the next.
+        assert!((list.place_in(0, 4.25) - 5.25).abs() < 1e-9);
+        assert!((list.place_in(1, 3.75) + 0.25).abs() < 1e-9);
+
+        let other = PieceList::new([piece("a.mp4", 1.0, 5.0, 0.5), piece("b.mp4", 0.0, 3.0, 2.0)]);
+        let same = PieceList::new([piece("a.mp4", 1.0, 5.0, 1.0), piece("b.mp4", 0.0, 3.0, 2.0)]);
+        assert!(
+            !same.take_gains(&other),
+            "another blend is another picture and needs a new player"
         );
     }
 

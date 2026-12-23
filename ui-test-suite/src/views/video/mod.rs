@@ -3,6 +3,8 @@
 #[cfg(ffmpeg)]
 mod av1;
 #[cfg(ffmpeg)]
+mod blend;
+#[cfg(ffmpeg)]
 mod export;
 #[cfg(ffmpeg)]
 mod frames;

@@ -312,11 +312,15 @@ and no clock, a seek exact to the frame by the rule a seek of the player has.
   start, end), ..])` plays the pieces one after another, `seek_to`, `position`
   and `duration` count along the whole list. The frame at `end` is not part of
   a piece. The list travels inside a `VideoSource`, `source/pieces.rs`, so the
-  player is the same. Its decode thread is `decoder/pieces.rs`: it gives every
-  frame its time in the list, and it opens the next piece and decodes up to its
-  first frame while the queue is full. A piece that goes on in the same file
+  player is the same. Its decode thread is `decoder/pieces.rs`. It reads the
+  list through `decoder/pieces/walk.rs`, which gives every frame its time in
+  the list. While the queue is full the thread opens the next piece and decodes
+  up to its first frame, 1 step at a time, so a frame that is ready never waits
+  for that work. A piece that goes on in the same file
   up to a second ahead is read on with no seek. The sound is 1 kira decoder
   over all pieces, `audio/pieces.rs`, at 48000 Hz, so a cut has no gap.
+  `VideoPiece::with_blend(seconds)` melts the picture into the next piece at
+  the cut, see A blend at a cut below.
   `VideoPiece::with_sound_fades(fade_in, fade_out)` raises the sound of a piece
   from silence and lowers it back on a raised cosine, cut to half the piece.
   `with_crossfade(seconds)` overlaps its sound with the next piece at the cut,
@@ -389,6 +393,38 @@ and no clock, a seek exact to the frame by the rule a seek of the player has.
   with `--enable-mediafoundation` and has `h264_mf`. Revision 4 before it had
   no h264 encoder, and every export failed there.
 
+### A blend at a cut
+
+`VideoPiece::with_blend(seconds)` belongs to the cut after the piece, with half
+of the time on each side. It is apart from `with_crossfade`, which is only the
+sound. 0 is a hard cut and the default. The list keeps its length.
+
+- The piece before the cut plays on past its end and the piece after it starts
+  before its start, from what the files have there. A file with nothing there
+  shows its last or its first picture.
+- The blend is cut to half of each of the 2 pieces, so 2 blends never overlap
+  in a short piece. A piece that goes on in the same file right where the one
+  before it ended gets none, both sides would show the same picture.
+- `PieceList::blend_after` gives the time of the blend as a `BlendSpan`, and
+  `BlendSpan::part` how much of the mix is the picture that comes in, in a
+  straight line. The preview and the export both take the mix from there.
+- `walk.rs` has both files open during a blend, and every picture of the list
+  then carries the pictures of both sides. New pictures of the 2 sides that are
+  less than half a frame apart come together. The 2 sides work at once, each on
+  a thread. A hardware decoder makes its caller wait for every picture, and 1
+  thread would wait twice.
+- In the preview each side becomes an image of its own, and `video/blend.rs`
+  with `blend.wgsl` mixes the 2 on a canvas, `player/screen.rs`. The mix follows
+  the clock and not the frames, so it is smooth between 2 files with few
+  pictures a second. 2 pictures of 1 shape fill the canvas. With 2 shapes the
+  canvas has the shape of the view, and each picture lies on it where the view
+  shows it alone.
+- The export mixes the samples of the 2 scaled pictures, `export/pictures.rs`
+  and `deps/pixels/src/mix.rs`. 2 pieces with another matrix or range are mixed
+  as they are, like the export joins them at a hard cut.
+- A seek into a blend decodes up to its place in both files, one after the
+  other.
+
 The tests: the unit tests next to each file, on the fixtures `ramp.mp4`, 60
 gray frames that get lighter with a sound that rises in a line, so a frame and
 a sample tell their place, and `ramp_silent.mp4`, the same with no sound. The
@@ -400,8 +436,10 @@ tests count the decoded frames: 20 seeks that wait decode 23 frames, not 517.
 The overlay tests pin the pixels inside and outside the rect, the alpha, the
 time and the fades, and read an exported file back. The
 UI tests `Video thumbnails`, `Video pieces`, which pins the frame on each side
-of a cut under stepped time, `Video pieces sound` in real time and `Video
-export to file`.
+of a cut under stepped time, `Video pieces sound` in real time, `Video export to
+file` and `Video blend`, which compares the pixels of the view with the pixels
+of an exported file of the same list. The Linux build of `ui-test` has no video,
+`--features ui-test-suite/video` turns these tests on there.
 
 ## The prebuilt ffmpeg
 
@@ -486,6 +524,26 @@ A 4K HEVC main 10 file with PQ, `testsrc2` again, no sound, measured the same
 way with no window: 60.0 presented fps of 60 and 30.0 of 30, hardware decode,
 0 dropped. With no window there is no vsync, so this is the decode, the copy,
 the upload and the tone map pass keeping up, not the display.
+
+2 films of 1080p h264 at 60 frames a second, 44 and 21 megabits, with a blend of 3
+seconds. The speed is what the decode thread makes with nothing to hold it back, and a
+blend needs 60 pairs a second:
+
+```
+╭─────────────────────────────┬──────────┬──────────────┬───────────────╮
+│ machine                     │ decoder  │ frames a     │ pairs a       │
+│                             │          │ second alone │ second, blend │
+├─────────────────────────────┼──────────┼──────────────┼───────────────┤
+│ M5 Pro, macOS               │ hardware │ 254          │ 150           │
+├─────────────────────────────┼──────────┼──────────────┼───────────────┤
+│ M5 Pro, Linux VM, 2 cores   │ software │ 245          │ 116           │
+╰─────────────────────────────┴──────────┴──────────────┴───────────────╯
+```
+
+In real time both showed 660 of 660 frames with none late. The pairs include the
+seek that opens the second film. 2 ignored unit tests give these numbers on any
+machine, `the_speed_of_a_blend_of_two_films` and `two_films_blend_in_real_time`, with 2
+films in `HILEN_TEST_FILMS`. The hardware decoder of an M1 under Linux is not measured.
 
 ## The tests
 

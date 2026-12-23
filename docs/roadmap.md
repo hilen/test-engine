@@ -744,9 +744,9 @@ not lag.
 - Current: `VideoView::set_pieces` with other cuts makes a new player,
   `Player::replaced_by` in `hilen/src/video/player/pieces.rs`. That is a new decode
   thread that opens every file again, so a trim cannot show its edge on every step of
-  a drag. A seek into another piece also opens its file again, `Pieces::seek` in
-  `hilen/src/video/decoder/pieces.rs` keeps only the readers of the current and the
-  next piece, also when both pieces are cuts of 1 file. The decode thread of a list
+  a drag. A seek into another piece also opens its file again, `Pieces::seek_by` in
+  `hilen/src/video/decoder/pieces/walk.rs` keeps only the readers of the current piece
+  and its neighbors, also when they are cuts of 1 file. The decode thread of a list
   runs only the newest seek that waits and gives up a seek for a newer one, with
   unit tests on a small h264 file. Nobody dragged the slider of kutreel on it yet.
 - Needed: a `set_pieces` with other cuts of the same files keeps the player and its

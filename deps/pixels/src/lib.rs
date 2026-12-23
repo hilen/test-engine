@@ -4,10 +4,12 @@
 //! then spent 11 seconds in its mip chain at every browser start.
 
 mod cube;
+mod mix;
 mod overlay;
 mod spread;
 
 pub use cube::*;
+pub use mix::*;
 pub use overlay::*;
 pub use spread::*;
 use tiny_skia::PremultipliedColorU8;

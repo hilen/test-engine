@@ -341,9 +341,13 @@ impl ViewCallbacks for VideoView {
         if !self.is_visible_on_screen() {
             return;
         }
+        #[cfg(ffmpeg)]
+        let (size, mode) = (self.frame().size, self.image_view.mode);
         let Some(player) = self.player.as_mut() else {
             return;
         };
+        #[cfg(ffmpeg)]
+        player.set_view(size, mode);
         let (image, events) = player.update();
         let keep = player.needs_frames();
 

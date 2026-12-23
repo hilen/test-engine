@@ -32,7 +32,7 @@ use crate::{
         VideoSource,
         audio::AudioDecoder,
         count_to_f64, hw,
-        source::{Break, Interrupt, transport_error},
+        source::{BlendSpan, Break, Interrupt, transport_error},
         subtitles::{Cue, CueDecoder},
         tracks::{AudioTrack, SubtitleTrack, audio_tracks, subtitle_tracks},
     },
@@ -61,13 +61,11 @@ pub(crate) enum Transfer {
     Hlg,
 }
 
-/// One decoded picture, a luma plane and an interleaved chroma plane at half
-/// size, each row `stride` bytes as the decoder laid it out. NV12 with a byte
-/// per sample, or P010 with 2 bytes per sample when `ten_bit`.
-pub(crate) struct VideoFrame {
-    pub generation: u32,
-    /// Seconds from the start of the stream.
-    pub pts:        f64,
+/// The samples of one decoded picture, a luma plane and an interleaved
+/// chroma plane at half size, each row `stride` bytes as the decoder laid it
+/// out. NV12 with a byte per sample, or P010 with 2 bytes per sample when
+/// `ten_bit`.
+pub(crate) struct Planes {
     pub width:      u32,
     pub height:     u32,
     pub y:          Vec<u8>,
@@ -80,6 +78,23 @@ pub(crate) struct VideoFrame {
     pub transfer:   Transfer,
     /// Decoded by the hardware device, not the software codec.
     pub hardware:   bool,
+}
+
+/// What the player shows from its time on.
+pub(crate) struct VideoFrame {
+    pub generation: u32,
+    /// Seconds from the start of the stream.
+    pub pts:        f64,
+    /// Shared, a picture that stays while the other one of a blend changes
+    /// is not copied again.
+    pub planes:     Arc<Planes>,
+    /// The picture that comes in over `planes`, around a cut of a list.
+    pub blend:      Option<FrameBlend>,
+}
+
+pub(crate) struct FrameBlend {
+    pub over: Arc<Planes>,
+    pub span: BlendSpan,
 }
 
 pub(crate) struct MediaInfo {
@@ -184,6 +199,12 @@ pub(crate) fn spawn(
         .expect("failed to spawn the video decode thread");
 }
 
+struct Scaler(scaling::Context);
+
+// SAFETY: a swscale context holds no state of the thread it was made on, and
+// its owner uses it from 1 thread at a time.
+unsafe impl Send for Scaler {}
+
 struct Decoding {
     input:      Input,
     stream:     usize,
@@ -192,7 +213,7 @@ struct Decoding {
     start:      f64,
     frame_rate: f64,
     decoder:    decoder::Video,
-    scaler:     Option<scaling::Context>,
+    scaler:     Option<Scaler>,
     generation: u32,
     /// Seconds a seek asked for. Decoding restarts at the keyframe before it,
     /// so the frames up to here are decoded and dropped.
@@ -552,7 +573,12 @@ impl Decoding {
             }
             self.skip_until = None;
 
-            let frame = self.convert(&picture, pts)?;
+            let frame = VideoFrame {
+                generation: self.generation,
+                pts,
+                planes: Arc::new(self.convert(&picture)?),
+                blend: None,
+            };
             self.sent += 1;
             self.at = pts + 1.0 / self.frame_rate;
             counter.fetch_add(1, Ordering::Relaxed);
@@ -572,7 +598,7 @@ impl Decoding {
         }
     }
 
-    fn convert(&mut self, picture: &frame::Video, pts: f64) -> Result<VideoFrame, Error> {
+    fn convert(&mut self, picture: &frame::Video) -> Result<Planes, Error> {
         let hardware = picture.format() == hw::pixel();
         let mut transferred = frame::Video::empty();
         let source = if hardware {
@@ -594,9 +620,7 @@ impl Decoding {
 
         let (full_range, matrix, transfer) = color_info(picture);
 
-        Ok(VideoFrame {
-            generation: self.generation,
-            pts,
+        Ok(Planes {
             width: nv12.width(),
             height: nv12.height(),
             y: nv12.data(0).to_vec(),
@@ -615,7 +639,7 @@ impl Decoding {
     /// source has more than 8 bits, so no depth is lost before the tone map.
     /// One converter, rebuilt when the source changes.
     fn scale(&mut self, source: &frame::Video, out: &mut frame::Video) -> Result<(), Error> {
-        let fits = self.scaler.as_ref().is_some_and(|scaler| {
+        let fits = self.scaler.as_ref().is_some_and(|Scaler(scaler)| {
             let input = scaler.input();
             input.format == source.format()
                 && input.width == source.width()
@@ -627,7 +651,7 @@ impl Decoding {
             } else {
                 Pixel::NV12
             };
-            self.scaler = Some(scaling::Context::get(
+            self.scaler = Some(Scaler(scaling::Context::get(
                 source.format(),
                 source.width(),
                 source.height(),
@@ -635,9 +659,9 @@ impl Decoding {
                 source.width(),
                 source.height(),
                 scaling::Flags::BILINEAR,
-            )?);
+            )?));
         }
-        self.scaler.as_mut().expect("the scaler was just made").run(source, out)
+        self.scaler.as_mut().expect("the scaler was just made").0.run(source, out)
     }
 }
 

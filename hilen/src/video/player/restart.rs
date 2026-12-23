@@ -16,7 +16,6 @@ use crate::{
         PlayerEvent, VideoSource,
         audio::AudioDecoder,
         decoder::{self, Command, MediaInfo, Message},
-        nv12::Nv12Target,
         player::{Flow, Info, Player, Upload},
         source::Interrupt,
     },
@@ -76,7 +75,7 @@ impl Player {
             tracks,
         });
         if self.upload == Upload::Gpu {
-            self.target = Some(Nv12Target::new(&self.key, Size::new(width, height), false));
+            self.screen.prepare(Size::new(width, height));
         }
     }
 

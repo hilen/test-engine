@@ -1,9 +1,10 @@
-//! A list of pieces read as 1 video. `Pieces` walks piece after piece and
-//! gives every frame its time in the whole list. The decode thread of a list
-//! is built on it, `run` below, and so is the export. The step from a piece
-//! to the next loses no frame, and on the decode thread it also costs no
-//! time: the next piece is opened and decoded up to its first frame while
-//! the queue is full and the thread would only wait.
+//! The decode thread of a list of pieces. `walk.rs` goes through the list
+//! picture by picture, this hands the pictures to the player. The step from
+//! a piece to the next loses no frame, and it also costs no time: the next
+//! piece is opened and decoded up to its first picture while the queue is
+//! full and the thread would only wait.
+
+mod walk;
 
 use std::{
     mem::take,
@@ -13,72 +14,14 @@ use std::{
     },
 };
 
-use ffmpeg_next::{Error, media};
-use log::{debug, warn};
+use ffmpeg_next::Error;
+use log::debug;
+pub(crate) use walk::{ListPicture, Pieces, Side};
 
 use crate::video::{
-    decoder::{
-        Command, MediaInfo, Message, Tracks, VideoFrame,
-        reader::{FileInfo, Picture, Reader, Step},
-    },
+    decoder::{Command, MediaInfo, Message, Tracks},
     source::{Interrupt, PieceList},
 };
-
-/// Seconds a piece may start after the place its file is read at and still
-/// be reached by decoding on. A place further ahead, or behind, is a seek.
-const READ_ON: f64 = 1.0;
-
-/// One piece and the open file its frames come from.
-struct Playing {
-    index:  usize,
-    reader: Reader,
-    /// A frame read ahead of its turn, the next one to hand out.
-    first:  Option<Picture>,
-    /// A frame of this piece was handed out.
-    shown:  bool,
-}
-
-impl Playing {
-    /// Decodes up to the frame the reader was sent to and keeps it as the
-    /// first one. `give_up` is asked after every step on the way, true ends
-    /// the work there. False when it ended that way. The piece is whole
-    /// then too, its next read goes on to the same frame.
-    fn reach(&mut self, give_up: &mut dyn FnMut() -> bool) -> Result<bool, Error> {
-        loop {
-            match self.reader.step()? {
-                Step::Done(picture) => {
-                    self.first = picture;
-                    return Ok(true);
-                }
-                Step::More if give_up() => return Ok(false),
-                Step::More => {}
-            }
-        }
-    }
-
-    /// `reach` for a scrub. When a newer seek waits and a frame on the way
-    /// is there, it stops and that frame is the first one, the nearest
-    /// place it got to. A stop ends it at once. False when it did not reach
-    /// its own frame.
-    fn reach_near(&mut self, news: &mut dyn FnMut() -> News) -> Result<bool, Error> {
-        loop {
-            match self.reader.step()? {
-                Step::Done(picture) => {
-                    self.first = picture;
-                    return Ok(true);
-                }
-                Step::More => match news() {
-                    News::Stop => return Ok(false),
-                    News::Seek if self.reader.has_skipped() => {
-                        self.first = self.reader.take_skipped();
-                        return Ok(false);
-                    }
-                    News::Seek | News::None => {}
-                },
-            }
-        }
-    }
-}
 
 /// What came for the decode thread while it works.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -88,265 +31,6 @@ pub(crate) enum News {
     Seek,
     /// A stop came or the player is gone.
     Stop,
-}
-
-/// The answer to `give_up` of work that always runs to its end.
-fn never() -> bool {
-    false
-}
-
-/// One picture of a list.
-pub(crate) struct ListPicture {
-    /// Seconds from the start of the list.
-    pub seconds: f64,
-    pub picture: Picture,
-}
-
-pub(crate) struct Pieces<'a> {
-    list:    &'a PieceList,
-    reads:   &'a Interrupt,
-    /// The piece frames come from now, none at the end of the list.
-    current: Option<Playing>,
-    /// The piece after it, at its first frame before its turn.
-    next:    Option<Playing>,
-}
-
-impl<'a> Pieces<'a> {
-    pub(crate) fn new(list: &'a PieceList, reads: &'a Interrupt) -> Self {
-        Self {
-            list,
-            reads,
-            current: None,
-            next: None,
-        }
-    }
-
-    /// Opens the first piece, at the start of the list, and looks at every
-    /// file once for a sound track. Gives what the first file is, none for a
-    /// list with no pieces.
-    pub(crate) fn start(&mut self) -> Result<Option<FileInfo>, Error> {
-        let Some(first) = self.list.pieces().first() else {
-            return Ok(None);
-        };
-        let mut playing = self.open(0, first.start)?;
-        playing.reach(&mut never)?;
-        let file = playing.reader.info().clone();
-        self.current = Some(playing);
-
-        let mut has_sound = file.has_sound;
-        let mut seen = vec![&first.source];
-        for piece in &self.list.pieces()[1..] {
-            if has_sound {
-                break;
-            }
-            if seen.iter().any(|source| source.same_as(&piece.source)) {
-                continue;
-            }
-            seen.push(&piece.source);
-            // A file that does not open fails the list at its turn.
-            match piece.source.open(self.reads) {
-                Ok(input) => has_sound = input.streams().best(media::Type::Audio).is_some(),
-                Err(err) => warn!("video {}: does not open, {err}", piece.source.location()),
-            }
-        }
-        self.list.set_has_sound(has_sound);
-        Ok(Some(file))
-    }
-
-    /// Opens the file of a piece and sends its reader to the frame at
-    /// `seconds` of that file. `reach` then decodes up to that frame.
-    fn open(&self, index: usize, seconds: f64) -> Result<Playing, Error> {
-        let piece = &self.list.pieces()[index];
-        let mut reader = Reader::open(&piece.source, self.reads)?;
-        reader.seek(seconds)?;
-        Ok(Playing {
-            index,
-            reader,
-            first: None,
-            shown: false,
-        })
-    }
-
-    /// The next picture is the one at these seconds of the list. `give_up`
-    /// is asked after every step of the decode up to that frame, true ends
-    /// the seek there. False when it ended that way, the caller then has a
-    /// newer seek to run. The decode thread scrubs, the tests seek exact.
-    #[cfg(test)]
-    pub(crate) fn seek(&mut self, seconds: f64, give_up: &mut dyn FnMut() -> bool) -> Result<bool, Error> {
-        let reached = self.seek_by(seconds, |playing| playing.reach(give_up))?;
-        if !reached {
-            debug!("video: seek to {seconds:.2} s of the list given up, a newer one waits");
-        }
-        Ok(reached)
-    }
-
-    /// A seek of a drag. With no newer seek it lands on its frame like
-    /// `seek`. When a newer one comes on the way, the next picture is the
-    /// frame it got to, so the drag shows a picture near the place in the
-    /// time the decoder needs for its first frame, not for the exact one.
-    /// False when it ended that way or on a stop.
-    pub(crate) fn scrub(&mut self, seconds: f64, news: &mut dyn FnMut() -> News) -> Result<bool, Error> {
-        let reached = self.seek_by(seconds, |playing| playing.reach_near(news))?;
-        if !reached {
-            debug!("video: seek to {seconds:.2} s of the list shows a frame on the way, a newer one waits");
-        }
-        Ok(reached)
-    }
-
-    fn seek_by(
-        &mut self,
-        seconds: f64,
-        reach: impl FnOnce(&mut Playing) -> Result<bool, Error>,
-    ) -> Result<bool, Error> {
-        let Some((index, place)) = self.list.locate(seconds) else {
-            return Ok(true);
-        };
-        let open = match (self.current.take(), self.next.take()) {
-            (Some(playing), next) if playing.index == index => {
-                self.next = next;
-                Some(playing)
-            }
-            (_, Some(playing)) if playing.index == index => Some(playing),
-            _ => None,
-        };
-        let mut playing = match open {
-            Some(mut playing) => {
-                playing.reader.seek(place)?;
-                playing.first = None;
-                playing.shown = false;
-                playing
-            }
-            None => self.open(index, place)?,
-        };
-        let reached = reach(&mut playing)?;
-        self.current = Some(playing);
-        if reached {
-            debug!("video: seek to {seconds:.2} s of the list, piece {index} at {place:.2} s");
-        }
-        Ok(reached)
-    }
-
-    /// Frames that came out of the decoders of the open pieces so far.
-    #[cfg(test)]
-    fn decoded(&self) -> u64 {
-        [&self.current, &self.next]
-            .into_iter()
-            .flatten()
-            .map(|playing| playing.reader.decoded())
-            .sum()
-    }
-
-    /// The next picture of the list, none at its end.
-    pub(crate) fn next_picture(&mut self) -> Result<Option<ListPicture>, Error> {
-        let list = self.list;
-        loop {
-            let Some(playing) = &mut self.current else {
-                return Ok(None);
-            };
-            let piece = &list.pieces()[playing.index];
-            let picture = match playing.first.take() {
-                Some(picture) => Some(picture),
-                None => playing.reader.next()?,
-            };
-            let half = playing.reader.half_frame();
-            match picture {
-                // The frame at the end of a piece belongs to what follows
-                // it. The first frame of a piece always shows, a piece can
-                // be shorter than the time 1 frame of its file is on screen.
-                Some(picture) if !playing.shown || picture.seconds + half < piece.end => {
-                    playing.shown = true;
-                    let seconds = list.start_of(playing.index) + (picture.seconds - piece.start).max(0.0);
-                    return Ok(Some(ListPicture { seconds, picture }));
-                }
-                over => self.advance(over)?,
-            }
-        }
-    }
-
-    /// The picture `next_picture` gave last as the planes the player
-    /// uploads.
-    pub(crate) fn video_frame(
-        &mut self,
-        picture: &ListPicture,
-        generation: u32,
-    ) -> Result<VideoFrame, Error> {
-        let playing = self.current.as_mut().ok_or(Error::Bug)?;
-        playing.reader.video_frame(&picture.picture, generation, picture.seconds)
-    }
-
-    /// A piece that goes on in the file of the piece before it, a little
-    /// ahead of its end. It is reached by decoding on, with no seek.
-    fn reads_on(&self, index: usize) -> bool {
-        let pieces = self.list.pieces();
-        let (Some(before), Some(piece)) = (
-            index.checked_sub(1).and_then(|at| pieces.get(at)),
-            pieces.get(index),
-        ) else {
-            return false;
-        };
-        before.source.same_as(&piece.source) && (0.0..=READ_ON).contains(&(piece.start - before.end))
-    }
-
-    /// The current piece is over, `over` is the frame of its file that came
-    /// after its end. Makes the next piece the current one.
-    fn advance(&mut self, over: Option<Picture>) -> Result<(), Error> {
-        let Some(mut playing) = self.current.take() else {
-            return Ok(());
-        };
-        let index = playing.index + 1;
-        let Some(piece) = self.list.pieces().get(index) else {
-            return Ok(());
-        };
-        if let Some(next) = self.next.take().filter(|next| next.index == index) {
-            self.current = Some(next);
-            return Ok(());
-        }
-        if self.reads_on(index) {
-            // The frame in hand is the first one of the piece when it
-            // starts right at the cut.
-            let half = playing.reader.half_frame();
-            playing.index = index;
-            playing.shown = false;
-            playing.first = over.filter(|picture| picture.seconds + half >= piece.start);
-            if playing.first.is_none() {
-                playing.reader.skip_to(piece.start);
-            }
-            self.current = Some(playing);
-            return Ok(());
-        }
-        let mut next = self.open(index, piece.start)?;
-        next.reach(&mut never)?;
-        self.current = Some(next);
-        Ok(())
-    }
-
-    /// Opens the piece after the current one before its turn. A file that
-    /// fails to open fails again at its turn, and the list fails then.
-    /// `give_up` ends the decode up to the first frame of that piece, as in
-    /// `seek`. The piece is kept and decodes on at its turn.
-    pub(crate) fn prepare_next(&mut self, give_up: &mut dyn FnMut() -> bool) {
-        let Some(playing) = &self.current else {
-            return;
-        };
-        let index = playing.index + 1;
-        let Some(piece) = self.list.pieces().get(index) else {
-            return;
-        };
-        if self.next.as_ref().is_some_and(|next| next.index == index) || self.reads_on(index) {
-            return;
-        }
-        let opened = self.open(index, piece.start).and_then(|mut next| {
-            next.reach(give_up)?;
-            Ok(next)
-        });
-        match opened {
-            Ok(next) => self.next = Some(next),
-            Err(err) => warn!(
-                "video: piece {index}, {}, does not open ahead of its turn, {err}",
-                piece.source.location()
-            ),
-        }
-    }
 }
 
 /// The commands that wait for the decode thread of a list. Of the seeks
@@ -505,16 +189,21 @@ pub(super) fn run(
         };
         let frame = pieces.video_frame(&picture, generation)?;
         counter.fetch_add(1, Ordering::Relaxed);
-        match messages.try_send(Message::Frame(frame)) {
-            Ok(()) => {}
-            Err(TrySendError::Disconnected(_)) => return Ok(()),
-            // The player has frames enough. This is the time to get the
-            // next piece ready, then wait for room.
-            Err(TrySendError::Full(message)) => {
-                pieces.prepare_next(&mut || waiting.news());
+        let mut message = Message::Frame(frame);
+        loop {
+            message = match messages.try_send(message) {
+                Ok(()) => break,
+                Err(TrySendError::Disconnected(_)) => return Ok(()),
+                Err(TrySendError::Full(message)) => message,
+            };
+            // The player has frames enough. This is the time to get the next
+            // piece ready, 1 step at a time: the frame in hand goes out as
+            // soon as there is room, so the work never holds the picture up.
+            if waiting.news() || !pieces.prepare_step() {
                 if messages.send(message).is_err() {
                     return Ok(());
                 }
+                break;
             }
         }
     }
@@ -523,19 +212,20 @@ pub(super) fn run(
 #[cfg(test)]
 mod test {
     use std::{
+        env::var,
         sync::{
             Arc,
             atomic::{AtomicBool, AtomicU64, Ordering},
             mpsc::{Receiver, Sender, channel, sync_channel},
         },
-        time::Duration,
+        time::{Duration, Instant},
     };
 
     use crate::video::{
         VideoPiece, VideoSource,
         decoder::{
             self, Command, Message, VideoFrame,
-            pieces::{Pieces, Waiting, never, seek_newest},
+            pieces::{Pieces, Waiting, seek_newest},
         },
         source::Interrupt,
         test_fixture,
@@ -584,7 +274,8 @@ mod test {
     /// Which frame of the ramp fixture this is, from its luma, see
     /// `reader.rs`.
     fn ramp_index(frame: &VideoFrame) -> i32 {
-        let middle = frame.y[usize::try_from(frame.y_stride).expect("a stride fits usize") * 36 + 64];
+        let planes = &frame.planes;
+        let middle = planes.y[usize::try_from(planes.y_stride).expect("a stride fits usize") * 36 + 64];
         (i32::from(middle) - 16 + 1) / 3
     }
 
@@ -675,7 +366,8 @@ mod test {
         assert!((duration - 0.7).abs() < 1e-6, "{duration}");
 
         let frames = thread.frames(0);
-        let sizes: Vec<(u32, u32)> = frames.iter().map(|frame| (frame.width, frame.height)).collect();
+        let sizes: Vec<(u32, u32)> =
+            frames.iter().map(|frame| (frame.planes.width, frame.planes.height)).collect();
         let ramp_size = (128, 72);
         assert_eq!(
             sizes,
@@ -689,7 +381,11 @@ mod test {
                 ramp_size
             ]
         );
-        let indexes: Vec<i32> = frames.iter().filter(|frame| frame.height == 72).map(ramp_index).collect();
+        let indexes: Vec<i32> = frames
+            .iter()
+            .filter(|frame| frame.planes.height == 72)
+            .map(ramp_index)
+            .collect();
         assert_eq!(indexes, [50, 51, 52, 3, 4, 5]);
         assert_no_frame_missing(&frames[..3], 0.0);
         assert!((frames[3].pts - 0.1).abs() < 0.001, "{}", frames[3].pts);
@@ -859,7 +555,7 @@ mod test {
                 "{decoded} frames were decoded before the seek gave up"
             );
 
-            assert!(pieces.seek(40.0 / 30.0, &mut never).expect("the list seeks"));
+            assert!(pieces.seek(40.0 / 30.0, &mut || false).expect("the list seeks"));
             assert_eq!(next_ramp_index(pieces), 40);
             assert_eq!(next_ramp_index(pieces), 41);
 
@@ -901,6 +597,52 @@ mod test {
         let ramps: Vec<i32> = frames.iter().map(ramp_index).collect();
         assert_eq!(ramps, (43..50).collect::<Vec<_>>());
         assert_no_frame_missing(&frames, 12.0 / 30.0);
+    }
+
+    /// How many pictures of a blend of 2 real films a second the decode
+    /// thread makes when nothing holds it back, each a pair of both films.
+    /// It has to be well above the 60 a second a film plays at.
+    #[test]
+    #[ignore = "needs 2 films of 10 seconds or more in HILEN_TEST_FILMS"]
+    fn the_speed_of_a_blend_of_two_films() {
+        let films = var("HILEN_TEST_FILMS").expect("HILEN_TEST_FILMS names 2 films");
+        let (first, second) = films.split_once(':').expect("2 films with a colon between them");
+        let thread = thread([
+            VideoPiece::new(first, 2.0, 7.0).with_blend(3.0),
+            VideoPiece::new(second, 3.0, 8.0),
+        ]);
+        thread.duration();
+        let (mut single, mut pairs) = ((0_u32, Duration::ZERO), (0_u32, Duration::ZERO));
+        let mut slowest = Duration::ZERO;
+        let mut last = Instant::now();
+        loop {
+            match thread.next() {
+                Message::Frame(frame) => {
+                    let took = last.elapsed();
+                    last = Instant::now();
+                    let count = if frame.blend.is_some() {
+                        slowest = slowest.max(took);
+                        &mut pairs
+                    } else {
+                        &mut single
+                    };
+                    count.0 += 1;
+                    count.1 += took;
+                }
+                Message::Eof { .. } => break,
+                Message::Error(err) => panic!("the films fail: {err}"),
+                _ => {}
+            }
+        }
+        let rate = |(count, time): (u32, Duration)| f64::from(count) / time.as_secs_f64();
+        println!(
+            "{:.0} pictures a second alone, {:.0} pairs a second in the blend, the slowest pair {:.1} ms",
+            rate(single),
+            rate(pairs),
+            slowest.as_secs_f64() * 1000.0
+        );
+        assert_eq!(pairs.0, 180, "3 seconds of 60 pairs");
+        assert!(rate(pairs) > 90.0, "only {:.0} pairs a second", rate(pairs));
     }
 
     #[test]

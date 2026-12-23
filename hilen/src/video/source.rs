@@ -21,9 +21,9 @@ pub use music::{VideoMusic, VideoPieces};
 #[cfg(ffmpeg)]
 pub(crate) use open::{Break, Interrupt, byte_position, transport_error};
 #[cfg(ffmpeg)]
-pub(crate) use pieces::PieceList;
-#[cfg(ffmpeg)]
 pub use pieces::VideoPiece;
+#[cfg(ffmpeg)]
+pub(crate) use pieces::{BlendSpan, PieceList};
 
 /// A file path or a url, with the request headers an http or https source is
 /// asked with. A path or a url alone converts into one, so `set_source` takes

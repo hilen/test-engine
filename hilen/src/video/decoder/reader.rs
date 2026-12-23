@@ -10,7 +10,7 @@ use crate::{
     gm::LossyConvert,
     video::{
         VideoSource,
-        decoder::{Decoding, Matrix, Transfer, VideoFrame, color_info, open},
+        decoder::{Decoding, Matrix, Planes, Transfer, color_info, open},
         hw,
         source::Interrupt,
     },
@@ -50,6 +50,16 @@ impl Picture {
         }
         let mut copy = frame::Video::empty();
         hw::transfer(&self.frame, &mut copy)?;
+        Ok(copy)
+    }
+
+    /// `into_software` for a picture that is still needed. `copy` holds what
+    /// comes down from the hardware device.
+    pub(crate) fn software<'a>(&'a self, copy: &'a mut frame::Video) -> Result<&'a frame::Video, Error> {
+        if self.frame.format() != hw::pixel() {
+            return Ok(&self.frame);
+        }
+        hw::transfer(&self.frame, copy)?;
         Ok(copy)
     }
 }
@@ -227,16 +237,9 @@ impl Reader {
         }
     }
 
-    /// The picture as the planes the player uploads, with the timestamp and
-    /// the seek generation the player is told.
-    pub(crate) fn video_frame(
-        &mut self,
-        picture: &Picture,
-        generation: u32,
-        pts: f64,
-    ) -> Result<VideoFrame, Error> {
-        self.decoding.generation = generation;
-        self.decoding.convert(&picture.frame, pts)
+    /// The picture as the planes the player uploads.
+    pub(crate) fn planes(&mut self, picture: &Picture) -> Result<Planes, Error> {
+        self.decoding.convert(&picture.frame)
     }
 }
 

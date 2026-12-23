@@ -8,6 +8,8 @@
 mod audio;
 #[cfg(ffmpeg)]
 mod audio_session;
+#[cfg(ffmpeg)]
+mod blend;
 #[cfg(any(wasm, test))]
 mod cues;
 #[cfg(ffmpeg)]
@@ -16,6 +18,8 @@ mod decoder;
 mod export;
 #[cfg(ffmpeg)]
 mod frames;
+#[cfg(ffmpeg)]
+mod gpu_pass;
 #[cfg(ffmpeg)]
 mod hw;
 #[cfg(ffmpeg)]
